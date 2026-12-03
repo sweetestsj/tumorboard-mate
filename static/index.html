@@ -1,0 +1,2850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tumorboard-mate — Breast Pathology Tumor Board Deck Builder</title>
+  <style>
+    :root {
+      --bg-canvas: #F6F8FB;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F0F4F9;
+      --bg-hover: #EBF0F7;
+      --border: #DCE3EC;
+      --border-strong: #C4D0DF;
+      --text-primary: #142236;
+      --text-secondary: #475870;
+      --text-muted: #6C7D95;
+      --accent: #1B365D;
+      --accent-hover: #142A4A;
+      --accent-soft: #E8EFF8;
+      --accent-ring: rgba(27, 54, 93, 0.16);
+      --success-bg: #EAF7F0;
+      --success-text: #166534;
+      --success-border: #BBE7CD;
+      --danger: #B42318;
+      --danger-bg: #FEF3F2;
+      --danger-border: #FECDCA;
+      --warning-bg: #FFFAEB;
+      --warning-text: #9A5B13;
+      --warning-border: #FEDF89;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-md: 0 6px 18px rgba(16, 24, 40, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.52;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      height: 62px;
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 20;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-xs);
+      transition: background 0.2s ease;
+    }
+
+    .brand-text {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .offline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .offline-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #16A34A;
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.18);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+      padding: 0 16px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-subtle {
+      background: var(--bg-subtle);
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-subtle:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 12px;
+      border-radius: 5px;
+    }
+
+    .btn-icon {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-icon:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+
+    .btn-icon.danger:hover:not(:disabled) {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    /* Main Split Body */
+    .workspace-layout {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      width: 288px;
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .sidebar-section {
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .conf-summary-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .conf-summary-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .conf-summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .conf-summary-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .conf-summary-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .conf-summary-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .sidebar-cases-header {
+      padding: 12px 14px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-heading {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .case-count-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .case-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .case-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      padding: 10px 10px 8px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+      position: relative;
+    }
+
+    .case-item:hover {
+      border-color: var(--border-strong);
+      background: #FAFCFF;
+    }
+
+    .case-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .case-item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .case-item-label {
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--text-primary);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .photo-badge {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .case-item.active .photo-badge {
+      background: #FFFFFF;
+      border-color: rgba(27, 54, 93, 0.22);
+      color: var(--accent);
+    }
+
+    .case-item-specimen {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 18px;
+    }
+
+    .case-item-specimen.empty {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .case-item-controls {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(220, 227, 236, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .case-item-controls-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .sidebar-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .btn-add-case {
+      width: 100%;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn-add-case:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .deck-stats {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Main Scrollable Workspace */
+    .main-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 28px 64px;
+      min-width: 0;
+    }
+
+    .workspace-container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #FCFDFE;
+    }
+
+    .card-header.collapsible {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .card-header.collapsible:hover {
+      background: var(--bg-subtle);
+    }
+
+    .card-header.collapsed {
+      border-bottom: none;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-body {
+      padding: 18px 20px 20px;
+    }
+
+    .chevron {
+      transition: transform 0.18s ease;
+      color: var(--text-muted);
+    }
+
+    .chevron.open {
+      transform: rotate(180deg);
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .field-optional {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      padding: 8px 11px;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .input::placeholder, .textarea::placeholder {
+      color: #95A3B8;
+    }
+
+    .input:hover, .select:hover, .textarea:hover {
+      border-color: var(--border-strong);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 70px;
+      line-height: 1.48;
+    }
+
+    .section-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 18px 0;
+    }
+
+    .sub-section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sub-section-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Theme Swatches */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .theme-swatch-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      text-align: left;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+
+    .theme-swatch-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    .theme-swatch-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px var(--accent-ring);
+    }
+
+    .swatch-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+
+    .swatch-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .swatch-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .swatch-hex {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    /* Checkbox & Template Row */
+    .settings-footer-row {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .template-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      flex-wrap: wrap;
+    }
+
+    .template-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .template-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .template-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .template-file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: #FFFFFF;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 2px 8px;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .template-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Biomarker Sub-card */
+    .biomarker-box {
+      background: #F9FBFD;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+    }
+
+    /* Photomicrographs Dropzone & Cards */
+    .slide-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: #FAFBFD;
+      padding: 22px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2px;
+    }
+
+    .dropzone-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .dropzone-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      max-width: 560px;
+    }
+
+    .upload-progress {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px solid rgba(27, 54, 93, 0.2);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .upload-progress.visible {
+      display: flex;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .photo-grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .photo-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .photo-preview-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #0F172A;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .photo-preview-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: object-fit 0.15s ease;
+    }
+
+    .photo-preview-img.fit-contain {
+      object-fit: contain;
+    }
+
+    .photo-preview-img.fit-cover {
+      object-fit: cover;
+    }
+
+    .photo-overlay-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.82);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      letter-spacing: 0.01em;
+      pointer-events: none;
+    }
+
+    .photo-overlay-badge.hidden {
+      display: none;
+    }
+
+    .photo-index-pill {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .photo-fit-tag {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #E2E8F0;
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .photo-card-body {
+      padding: 12px 13px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .photo-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .photo-filename {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .photo-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Stain Chips */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .stain-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .stain-chip:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .stain-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .photo-meta-row {
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      gap: 8px;
+    }
+
+    .input-sm, .select-sm {
+      padding: 6px 9px;
+      font-size: 12.5px;
+    }
+
+    /* Segmented Fit Toggle */
+    .fit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .fit-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segmented-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 4px;
+      transition: background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .segmented-btn.active {
+      background: #FFFFFF;
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Empty States */
+    .empty-photos {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      padding: 6px 0;
+    }
+
+    /* Toast Notifications */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 380px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: #142236;
+      color: #FFFFFF;
+      padding: 11px 15px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-left: 4px solid #60A5FA;
+      animation: toastIn 0.18s ease-out;
+    }
+
+    .toast.success {
+      border-left-color: #22C55E;
+    }
+
+    .toast.error {
+      background: #7A271A;
+      border-left-color: #FDA29B;
+    }
+
+    .toast.warning {
+      background: #7A4B0E;
+      border-left-color: #FDB022;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1040px) {
+      .theme-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .photo-grid {
+        grid-template-columns: 1fr;
+      }
+      .settings-footer-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .app-shell {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+      }
+      .topbar {
+        height: auto;
+        padding: 12px 14px;
+        flex-wrap: wrap;
+      }
+      .workspace-layout {
+        flex-direction: column;
+        overflow: visible;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .case-list {
+        max-height: 240px;
+      }
+      .main-pane {
+        padding: 16px;
+      }
+      .form-grid, .form-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 18h8"/>
+            <path d="M3 22h18"/>
+            <path d="M14 22a7 7 0 1 0 0-14h-1"/>
+            <path d="M9 14h2"/>
+            <path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/>
+            <path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">tumorboard-mate</span>
+          <span class="offline-badge" title="All processing runs locally on your machine. No patient data leaves this workstation.">
+            <span class="offline-dot"></span>
+            100% Offline • Local Only
+          </span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn" id="btnLoadSamples" title="Load example breast pathology tumor board cases">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          Load Sample Cases
+        </button>
+
+        <button type="button" class="btn" id="btnLoadSession" title="Restore a saved .json session from disk">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Load Session (.json)
+        </button>
+        <input type="file" id="sessionFileInput" accept=".json,application/json" class="sr-only">
+
+        <button type="button" class="btn" id="btnSaveSession" title="Save current conference and cases locally as a .json file">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          Save Session (.json)
+        </button>
+
+        <button type="button" class="btn btn-primary" id="btnExportPptx">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span id="exportBtnLabel">Export PowerPoint (.pptx)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <div class="workspace-layout">
+      <!-- Left Sidebar -->
+      <aside class="sidebar" aria-label="Conference and Cases Navigation">
+        <div class="sidebar-section">
+          <button type="button" class="conf-summary-btn" id="sidebarConfBtn" title="Toggle Conference Settings panel">
+            <div class="conf-summary-top">
+              <span class="conf-summary-label">
+                <span class="theme-dot" id="sidebarThemeDot"></span>
+                Conference Settings
+              </span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted)">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </div>
+            <div class="conf-summary-title" id="sidebarConfTitle">Multidisciplinary Breast Tumor Board</div>
+            <div class="conf-summary-meta">
+              <span id="sidebarConfDate"></span>
+              <span id="sidebarTemplateStatus"></span>
+            </div>
+          </button>
+        </div>
+
+        <div class="sidebar-cases-header">
+          <span class="sidebar-heading">Cases</span>
+          <span class="case-count-pill" id="caseCountPill">1</span>
+        </div>
+
+        <div class="case-list" id="caseList" role="list"></div>
+
+        <div class="sidebar-footer">
+          <button type="button" class="btn-add-case" id="btnAddCase">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add Case
+          </button>
+          <div class="deck-stats">
+            <span id="deckSlideTotal">Est. 2 slides total</span>
+            <span id="deckPhotoTotal">0 photos</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Scrollable Editor -->
+      <main class="main-pane" id="mainPane">
+        <div class="workspace-container">
+          <!-- 1. Conference Settings Panel (Collapsible) -->
+          <section class="card" id="conferenceCard" aria-labelledby="confHeading">
+            <div class="card-header collapsible" id="confCardHeader" role="button" tabindex="0" aria-expanded="false">
+              <div class="card-title-group">
+                <span class="theme-dot" id="confHeaderThemeDot"></span>
+                <div>
+                  <h2 class="card-title" id="confHeading">Conference Settings</h2>
+                  <div class="card-subtitle" id="confCollapsedSummary"></div>
+                </div>
+              </div>
+              <svg class="chevron" id="confChevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </div>
+
+            <div class="card-body" id="confCardBody" hidden>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="confTitle">Conference Title</label>
+                  <input type="text" id="confTitle" class="input" placeholder="e.g., Multidisciplinary Breast Tumor Board">
+                </div>
+                <div class="field">
+                  <label for="confInstitution">Department / Institution</label>
+                  <input type="text" id="confInstitution" class="input" placeholder="e.g., Department of Pathology, Academic Medical Center">
+                </div>
+                <div class="field">
+                  <label for="confDate">Conference Date</label>
+                  <input type="date" id="confDate" class="input">
+                </div>
+                <div class="field">
+                  <label for="confPresenter">Presenter</label>
+                  <input type="text" id="confPresenter" class="input" placeholder="e.g., Jane Doe, MD — Breast Pathology Fellow">
+                </div>
+
+                <div class="field full">
+                  <label>Color Theme</label>
+                  <div class="theme-grid" id="themePicker" role="group" aria-label="Slide color theme"></div>
+                </div>
+              </div>
+
+              <div class="settings-footer-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="confIncludeTitleSlide" checked>
+                  <span>Include Title Slide</span>
+                </label>
+
+                <div class="template-box">
+                  <div class="template-info">
+                    <span class="template-title">Hospital PowerPoint Template (.pptx)</span>
+                    <span class="template-desc" id="templateDesc">Optional — preserves your hospital slide master and background.</span>
+                  </div>
+                  <div class="template-actions">
+                    <span class="template-file-pill" id="templateFilePill" hidden></span>
+                    <button type="button" class="btn btn-sm" id="btnChooseTemplate">Choose .pptx</button>
+                    <button type="button" class="btn btn-sm btn-danger-ghost" id="btnClearTemplate" hidden>Clear</button>
+                    <input type="file" id="templateFileInput" accept=".pptx" class="sr-only">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Active Case Editor -->
+          <section class="card" id="caseEditorCard" aria-labelledby="caseEditorHeading">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title" id="caseEditorHeading">Case 1</h2>
+                <span class="card-subtitle" id="caseEditorSubtitle">Structured Pathology Summary</span>
+              </div>
+              <span class="hint-text">Only populated fields appear on the summary slide.</span>
+            </div>
+
+            <div class="card-body">
+              <!-- Case Header -->
+              <div class="form-grid">
+                <div class="field">
+                  <label for="caseLabel">Case Label</label>
+                  <input type="text" id="caseLabel" class="input" placeholder="e.g., Case 1">
+                </div>
+                <div class="field">
+                  <label for="caseSpecimen">Specimen</label>
+                  <input type="text" id="caseSpecimen" class="input" placeholder="e.g., Left breast lumpectomy &amp; sentinel lymph node biopsy">
+                </div>
+                <div class="field full">
+                  <label for="caseClinicalContext">
+                    Clinical / Imaging Context
+                    <span class="field-optional">Optional</span>
+                  </label>
+                  <textarea id="caseClinicalContext" class="textarea" rows="2" placeholder="e.g., 54F with 1.8 cm spiculated mass at left breast 2 o'clock on screening mammography (BI-RADS 5)..."></textarea>
+                </div>
+              </div>
+
+              <div class="section-divider"></div>
+
+              <!-- Structured Pathology Summary -->
+              <div class="sub-section-header">
+                <span class="sub-section-title">Structured Pathology Summary</span>
+                <span class="hint-text">Only populated fields appear on the summary slide.</span>
+              </div>
+
+              <div class="form-grid">
+                <div class="field full">
+                  <label for="casePrimaryDiagnosis">Primary Diagnosis</label>
+                  <input type="text" id="casePrimaryDiagnosis" class="input" placeholder="e.g., Invasive ductal carcinoma (no special type)">
+                </div>
+
+                <div class="field">
+                  <label for="caseNottinghamGrade">Nottingham Grade</label>
+                  <input type="text" id="caseNottinghamGrade" class="input" placeholder="e.g., Grade 2 (Tubules 3, Nuclei 2, Mitoses 1; Score 6/9)">
+                </div>
+                <div class="field">
+                  <label for="caseTumorSize">Tumor Size</label>
+                  <input type="text" id="caseTumorSize" class="input" placeholder="e.g., 1.8 cm (largest invasive focus)">
+                </div>
+
+                <div class="field">
+                  <label for="caseDcis">DCIS</label>
+                  <input type="text" id="caseDcis" class="input" placeholder="e.g., Present, nuclear grade 2, cribriform/solid, ~10% of tumor">
+                </div>
+                <div class="field">
+                  <label for="caseLvi">LVI</label>
+                  <input type="text" id="caseLvi" class="input" placeholder="e.g., Not identified / Present (focal)">
+                </div>
+
+                <div class="field">
+                  <label for="caseMargins">Margins</label>
+                  <input type="text" id="caseMargins" class="input" placeholder="e.g., Negative for invasive carcinoma (closest: 3 mm superior); DCIS 2 mm">
+                </div>
+                <div class="field">
+                  <label for="caseLymphNodes">Lymph Nodes</label>
+                  <input type="text" id="caseLymphNodes" class="input" placeholder="e.g., 0/2 sentinel lymph nodes negative for carcinoma (pN0)">
+                </div>
+
+                <div class="field">
+                  <label for="casePtnmStage">pTNM Stage</label>
+                  <input type="text" id="casePtnmStage" class="input" placeholder="e.g., pT1c pN0(sn)">
+                </div>
+                <div class="field">
+                  <label for="casePriorBiopsyTx">Prior Biopsy / Tx</label>
+                  <input type="text" id="casePriorBiopsyTx" class="input" placeholder="e.g., Prior core needle biopsy (IDC, ER+/PR+/HER2-); no neoadjuvant tx">
+                </div>
+              </div>
+
+              <div class="section-divider"></div>
+
+              <!-- Biomarker Profile -->
+              <div class="biomarker-box">
+                <div class="sub-section-header" style="margin-bottom: 10px;">
+                  <span class="sub-section-title">Biomarker Profile</span>
+                  <span class="hint-text">Receptor &amp; ancillary IHC summary</span>
+                </div>
+                <div class="form-grid-3">
+                  <div class="field">
+                    <label for="bioEr">ER</label>
+                    <input type="text" id="bioEr" class="input" placeholder="e.g., Positive (95%, strong)">
+                  </div>
+                  <div class="field">
+                    <label for="bioPr">PR</label>
+                    <input type="text" id="bioPr" class="input" placeholder="e.g., Positive (80%, moderate-strong)">
+                  </div>
+                  <div class="field">
+                    <label for="bioHer2">HER2 (IHC / ISH)</label>
+                    <input type="text" id="bioHer2" class="input" placeholder="e.g., Negative (1+, HER2-low)">
+                  </div>
+                  <div class="field">
+                    <label for="bioKi67">Ki-67</label>
+                    <input type="text" id="bioKi67" class="input" placeholder="e.g., 15%">
+                  </div>
+                  <div class="field" style="grid-column: span 2;">
+                    <label for="bioAdditionalIhc">Additional IHC</label>
+                    <input type="text" id="bioAdditionalIhc" class="input" placeholder="e.g., E-cadherin retained; p63/SMMHC confirm invasion; GATA3+">
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-divider"></div>
+
+              <!-- Key Takeaway / Discussion -->
+              <div class="field">
+                <label for="caseKeyTakeaway">
+                  Key Takeaway / Discussion
+                  <span class="field-optional">Optional</span>
+                </label>
+                <textarea id="caseKeyTakeaway" class="textarea" rows="2" placeholder="e.g., Concordant with imaging; discuss Oncotype DX testing and adjuvant endocrine therapy + RT."></textarea>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Photomicrographs Section -->
+          <section class="card" id="photosCard" aria-labelledby="photosHeading">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title" id="photosHeading">Photomicrographs</h2>
+              </div>
+              <span class="slide-indicator" id="photoSlideIndicator">0 photos → No photomicrograph slides</span>
+            </div>
+
+            <div class="card-body">
+              <div class="dropzone" id="photoDropzone" role="button" tabindex="0" aria-label="Upload photomicrograph images">
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                  </svg>
+                </div>
+                <div class="dropzone-title">Drop photomicrographs here, or click to browse</div>
+                <div class="dropzone-note">
+                  Supports microscope TIFF (.tif/.tiff), PNG, JPEG, WEBP. Auto-layouts 1–4 images per slide; 5+ spill cleanly onto additional slides.
+                </div>
+                <input type="file" id="photoFileInput" accept=".tif,.tiff,.png,.jpg,.jpeg,.webp" multiple class="sr-only">
+              </div>
+
+              <div class="upload-progress" id="uploadProgress" role="status" aria-live="polite">
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="uploadProgressText">Converting images locally…</span>
+              </div>
+
+              <div class="photo-grid" id="photoGrid"></div>
+              <div class="empty-photos" id="emptyPhotosNote">No photomicrographs attached to this case yet.</div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -------------------------------------------------------------------
+       * Constants & Theme Definitions
+       * ------------------------------------------------------------------- */
+      const THEMES = [
+        { id: "clinical_navy",     name: "Clinical Navy",     hex: "#1B365D", hover: "#142A4A", soft: "#E8EFF8", ring: "rgba(27, 54, 93, 0.16)" },
+        { id: "surgical_teal",     name: "Surgical Teal",     hex: "#0F4C5C", hover: "#0B3A47", soft: "#E6F3F6", ring: "rgba(15, 76, 92, 0.16)" },
+        { id: "academic_burgundy", name: "Academic Burgundy", hex: "#6B1D2F", hover: "#541624", soft: "#F7EBEF", ring: "rgba(107, 29, 47, 0.16)" },
+        { id: "neutral_slate",     name: "Neutral Slate",     hex: "#2D3748", hover: "#1F2734", soft: "#EDF0F4", ring: "rgba(45, 55, 72, 0.16)" }
+      ];
+
+      const QUICK_STAINS = ["H&E", "ER", "PR", "HER2", "Ki-67", "p63", "E-cadherin", "CK5/6"];
+      const MAGNIFICATIONS = ["", "2x", "4x", "10x", "20x", "40x"];
+      const ALLOWED_EXTENSIONS = [".tif", ".tiff", ".png", ".jpg", ".jpeg", ".webp"];
+
+      /* -------------------------------------------------------------------
+       * Helpers
+       * ------------------------------------------------------------------- */
+      function todayISO() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function generateId(prefix) {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          return `${prefix}_${window.crypto.randomUUID().slice(0, 8)}`;
+        }
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function createEmptyCase(indexNumber) {
+        return {
+          id: generateId("case"),
+          case_label: `Case ${indexNumber}`,
+          specimen: "",
+          clinical_context: "",
+          primary_diagnosis: "",
+          nottingham_grade: "",
+          tumor_size: "",
+          dcis: "",
+          lvi: "",
+          margins: "",
+          lymph_nodes: "",
+          ptnm_stage: "",
+          prior_biopsy_tx: "",
+          biomarkers: {
+            er: "",
+            pr: "",
+            her2: "",
+            ki67: "",
+            additional_ihc: ""
+          },
+          key_takeaway: "",
+          photos: []
+        };
+      }
+
+      function normalizeConference(raw) {
+        const c = raw && typeof raw === "object" ? raw : {};
+        const validThemeIds = THEMES.map((t) => t.id);
+        return {
+          title: typeof c.title === "string" ? c.title : "Multidisciplinary Breast Tumor Board",
+          institution: typeof c.institution === "string" ? c.institution : "",
+          date: typeof c.date === "string" && c.date ? c.date : todayISO(),
+          presenter: typeof c.presenter === "string" ? c.presenter : "",
+          theme: validThemeIds.includes(c.theme) ? c.theme : "clinical_navy",
+          include_title_slide: typeof c.include_title_slide === "boolean" ? c.include_title_slide : true
+        };
+      }
+
+      function normalizePhoto(raw) {
+        const p = raw && typeof raw === "object" ? raw : {};
+        return {
+          id: typeof p.id === "string" && p.id ? p.id : generateId("photo"),
+          filename: typeof p.filename === "string" ? p.filename : "image.png",
+          image_data_url: typeof p.image_data_url === "string" ? p.image_data_url : "",
+          stain: typeof p.stain === "string" ? p.stain : "",
+          magnification: typeof p.magnification === "string" ? p.magnification : "",
+          caption: typeof p.caption === "string" ? p.caption : "",
+          fit_mode: p.fit_mode === "cover" ? "cover" : "contain"
+        };
+      }
+
+      function normalizeCase(raw, idx) {
+        const c = raw && typeof raw === "object" ? raw : {};
+        const b = c.biomarkers && typeof c.biomarkers === "object" ? c.biomarkers : {};
+        const photos = Array.isArray(c.photos) ? c.photos.map(normalizePhoto) : [];
+        return {
+          id: typeof c.id === "string" && c.id ? c.id : generateId("case"),
+          case_label: typeof c.case_label === "string" ? c.case_label : `Case ${idx + 1}`,
+          specimen: typeof c.specimen === "string" ? c.specimen : "",
+          clinical_context: typeof c.clinical_context === "string" ? c.clinical_context : "",
+          primary_diagnosis: typeof c.primary_diagnosis === "string" ? c.primary_diagnosis : "",
+          nottingham_grade: typeof c.nottingham_grade === "string" ? c.nottingham_grade : "",
+          tumor_size: typeof c.tumor_size === "string" ? c.tumor_size : "",
+          dcis: typeof c.dcis === "string" ? c.dcis : "",
+          lvi: typeof c.lvi === "string" ? c.lvi : "",
+          margins: typeof c.margins === "string" ? c.margins : "",
+          lymph_nodes: typeof c.lymph_nodes === "string" ? c.lymph_nodes : "",
+          ptnm_stage: typeof c.ptnm_stage === "string" ? c.ptnm_stage : "",
+          prior_biopsy_tx: typeof c.prior_biopsy_tx === "string" ? c.prior_biopsy_tx : "",
+          biomarkers: {
+            er: typeof b.er === "string" ? b.er : "",
+            pr: typeof b.pr === "string" ? b.pr : "",
+            her2: typeof b.her2 === "string" ? b.her2 : "",
+            ki67: typeof b.ki67 === "string" ? b.ki67 : "",
+            additional_ihc: typeof b.additional_ihc === "string" ? b.additional_ihc : ""
+          },
+          key_takeaway: typeof c.key_takeaway === "string" ? c.key_takeaway : "",
+          photos
+        };
+      }
+
+      function getPhotoSlideBreakdown(count) {
+        if (!count) return "0 photos → No photomicrograph slides";
+        const slides = Math.ceil(count / 4);
+        const chunks = [];
+        let remaining = count;
+        while (remaining > 0) {
+          const take = Math.min(4, remaining);
+          chunks.push(take);
+          remaining -= take;
+        }
+        const photoWord = count === 1 ? "photo" : "photos";
+        const slideWord = slides === 1 ? "photomicrograph slide" : "photomicrograph slides";
+        return `${count} ${photoWord} → ${slides} ${slideWord} (${chunks.join(" + ")})`;
+      }
+
+      function formatPhotoBadge(stain, magnification) {
+        const s = (stain || "").trim();
+        const m = (magnification || "").trim();
+        if (s && m) return `${s} • ${m}`;
+        return s || m || "";
+      }
+
+      function parseContentDispositionFilename(header) {
+        if (!header) return null;
+        const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(header);
+        if (utf8Match && utf8Match[1]) {
+          try {
+            return decodeURIComponent(utf8Match[1].replace(/["']/g, ""));
+          } catch (_) {
+            // fallback
+          }
+        }
+        const asciiMatch = /filename="?([^";]+)"?/i.exec(header);
+        if (asciiMatch && asciiMatch[1]) {
+          return asciiMatch[1].trim();
+        }
+        return null;
+      }
+
+      /* -------------------------------------------------------------------
+       * Application State
+       * ------------------------------------------------------------------- */
+      const state = {
+        conference: normalizeConference({}),
+        cases: [createEmptyCase(1)],
+        activeCaseIndex: 0,
+        conferenceExpanded: false,
+        templateFile: null,
+        isExporting: false,
+        uploadingCount: 0
+      };
+
+      /* -------------------------------------------------------------------
+       * DOM References
+       * ------------------------------------------------------------------- */
+      const els = {
+        // Header
+        btnLoadSamples: document.getElementById("btnLoadSamples"),
+        btnLoadSession: document.getElementById("btnLoadSession"),
+        sessionFileInput: document.getElementById("sessionFileInput"),
+        btnSaveSession: document.getElementById("btnSaveSession"),
+        btnExportPptx: document.getElementById("btnExportPptx"),
+        exportBtnLabel: document.getElementById("exportBtnLabel"),
+
+        // Sidebar
+        sidebarConfBtn: document.getElementById("sidebarConfBtn"),
+        sidebarThemeDot: document.getElementById("sidebarThemeDot"),
+        sidebarConfTitle: document.getElementById("sidebarConfTitle"),
+        sidebarConfDate: document.getElementById("sidebarConfDate"),
+        sidebarTemplateStatus: document.getElementById("sidebarTemplateStatus"),
+        caseCountPill: document.getElementById("caseCountPill"),
+        caseList: document.getElementById("caseList"),
+        btnAddCase: document.getElementById("btnAddCase"),
+        deckSlideTotal: document.getElementById("deckSlideTotal"),
+        deckPhotoTotal: document.getElementById("deckPhotoTotal"),
+
+        // Conference settings
+        confCardHeader: document.getElementById("confCardHeader"),
+        confCardBody: document.getElementById("confCardBody"),
+        confChevron: document.getElementById("confChevron"),
+        confHeaderThemeDot: document.getElementById("confHeaderThemeDot"),
+        confCollapsedSummary: document.getElementById("confCollapsedSummary"),
+        confTitle: document.getElementById("confTitle"),
+        confInstitution: document.getElementById("confInstitution"),
+        confDate: document.getElementById("confDate"),
+        confPresenter: document.getElementById("confPresenter"),
+        themePicker: document.getElementById("themePicker"),
+        confIncludeTitleSlide: document.getElementById("confIncludeTitleSlide"),
+        templateDesc: document.getElementById("templateDesc"),
+        templateFilePill: document.getElementById("templateFilePill"),
+        btnChooseTemplate: document.getElementById("btnChooseTemplate"),
+        btnClearTemplate: document.getElementById("btnClearTemplate"),
+        templateFileInput: document.getElementById("templateFileInput"),
+
+        // Case editor
+        caseEditorHeading: document.getElementById("caseEditorHeading"),
+        caseEditorSubtitle: document.getElementById("caseEditorSubtitle"),
+        caseLabel: document.getElementById("caseLabel"),
+        caseSpecimen: document.getElementById("caseSpecimen"),
+        caseClinicalContext: document.getElementById("caseClinicalContext"),
+        casePrimaryDiagnosis: document.getElementById("casePrimaryDiagnosis"),
+        caseNottinghamGrade: document.getElementById("caseNottinghamGrade"),
+        caseTumorSize: document.getElementById("caseTumorSize"),
+        caseDcis: document.getElementById("caseDcis"),
+        caseLvi: document.getElementById("caseLvi"),
+        caseMargins: document.getElementById("caseMargins"),
+        caseLymphNodes: document.getElementById("caseLymphNodes"),
+        casePtnmStage: document.getElementById("casePtnmStage"),
+        casePriorBiopsyTx: document.getElementById("casePriorBiopsyTx"),
+        bioEr: document.getElementById("bioEr"),
+        bioPr: document.getElementById("bioPr"),
+        bioHer2: document.getElementById("bioHer2"),
+        bioKi67: document.getElementById("bioKi67"),
+        bioAdditionalIhc: document.getElementById("bioAdditionalIhc"),
+        caseKeyTakeaway: document.getElementById("caseKeyTakeaway"),
+
+        // Photomicrographs
+        photoSlideIndicator: document.getElementById("photoSlideIndicator"),
+        photoDropzone: document.getElementById("photoDropzone"),
+        photoFileInput: document.getElementById("photoFileInput"),
+        uploadProgress: document.getElementById("uploadProgress"),
+        uploadProgressText: document.getElementById("uploadProgressText"),
+        photoGrid: document.getElementById("photoGrid"),
+        emptyPhotosNote: document.getElementById("emptyPhotosNote"),
+
+        // Toast & scroll
+        mainPane: document.getElementById("mainPane"),
+        toastContainer: document.getElementById("toastContainer")
+      };
+
+      /* -------------------------------------------------------------------
+       * Toast System
+       * ------------------------------------------------------------------- */
+      function showToast(message, type = "info", durationMs = 3400) {
+        const toast = document.createElement("div");
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+        window.setTimeout(() => {
+          toast.style.transition = "opacity 0.2s ease, transform 0.2s ease";
+          toast.style.opacity = "0";
+          toast.style.transform = "translateY(6px)";
+          window.setTimeout(() => toast.remove(), 220);
+        }, durationMs);
+      }
+
+      /* -------------------------------------------------------------------
+       * Theme Application
+       * ------------------------------------------------------------------- */
+      function applyThemeCSS(themeId) {
+        const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+        const root = document.documentElement;
+        root.style.setProperty("--accent", theme.hex);
+        root.style.setProperty("--accent-hover", theme.hover);
+        root.style.setProperty("--accent-soft", theme.soft);
+        root.style.setProperty("--accent-ring", theme.ring);
+      }
+
+      /* -------------------------------------------------------------------
+       * Rendering Functions
+       * ------------------------------------------------------------------- */
+      function getActiveCase() {
+        if (!state.cases.length) {
+          state.cases.push(createEmptyCase(1));
+          state.activeCaseIndex = 0;
+        }
+        if (state.activeCaseIndex < 0 || state.activeCaseIndex >= state.cases.length) {
+          state.activeCaseIndex = 0;
+        }
+        return state.cases[state.activeCaseIndex];
+      }
+
+      function renderThemePicker() {
+        els.themePicker.innerHTML = "";
+        THEMES.forEach((theme) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "theme-swatch-btn" + (state.conference.theme === theme.id ? " active" : "");
+          btn.setAttribute("aria-pressed", state.conference.theme === theme.id ? "true" : "false");
+
+          const circle = document.createElement("span");
+          circle.className = "swatch-circle";
+          circle.style.background = theme.hex;
+
+          const meta = document.createElement("span");
+          meta.className = "swatch-meta";
+
+          const name = document.createElement("span");
+          name.className = "swatch-name";
+          name.textContent = theme.name;
+
+          const hex = document.createElement("span");
+          hex.className = "swatch-hex";
+          hex.textContent = theme.hex;
+
+          meta.appendChild(name);
+          meta.appendChild(hex);
+          btn.appendChild(circle);
+          btn.appendChild(meta);
+
+          btn.addEventListener("click", () => {
+            state.conference.theme = theme.id;
+            applyThemeCSS(theme.id);
+            renderThemePicker();
+            renderConferenceSummaries();
+          });
+
+          els.themePicker.appendChild(btn);
+        });
+      }
+
+      function renderConferenceSummaries() {
+        const c = state.conference;
+        const theme = THEMES.find((t) => t.id === c.theme) || THEMES[0];
+
+        els.sidebarConfTitle.textContent = c.title.trim() || "Untitled Conference";
+        els.sidebarConfDate.textContent = c.date || "No date set";
+        els.sidebarTemplateStatus.textContent = state.templateFile ? "Template attached" : theme.name;
+
+        const parts = [];
+        if (c.title.trim()) parts.push(c.title.trim());
+        if (c.date) parts.push(c.date);
+        parts.push(theme.name);
+        if (state.templateFile) parts.push(`Template: ${state.templateFile.name}`);
+        els.confCollapsedSummary.textContent = parts.join("  •  ");
+
+        if (state.templateFile) {
+          els.templateFilePill.textContent = state.templateFile.name;
+          els.templateFilePill.title = state.templateFile.name;
+          els.templateFilePill.hidden = false;
+          els.btnClearTemplate.hidden = false;
+          els.btnChooseTemplate.textContent = "Replace .pptx";
+        } else {
+          els.templateFilePill.hidden = true;
+          els.btnClearTemplate.hidden = true;
+          els.btnChooseTemplate.textContent = "Choose .pptx";
+        }
+
+        renderDeckStats();
+      }
+
+      function renderConferenceForm() {
+        const c = state.conference;
+        els.confTitle.value = c.title;
+        els.confInstitution.value = c.institution;
+        els.confDate.value = c.date;
+        els.confPresenter.value = c.presenter;
+        els.confIncludeTitleSlide.checked = !!c.include_title_slide;
+        applyThemeCSS(c.theme);
+        renderThemePicker();
+        renderConferenceSummaries();
+        updateConferenceCollapseUI();
+      }
+
+      function updateConferenceCollapseUI() {
+        const open = state.conferenceExpanded;
+        els.confCardBody.hidden = !open;
+        els.confCardHeader.setAttribute("aria-expanded", open ? "true" : "false");
+        els.confCardHeader.classList.toggle("collapsed", !open);
+        els.confChevron.classList.toggle("open", open);
+      }
+
+      function renderDeckStats() {
+        const titleSlides = state.conference.include_title_slide ? 1 : 0;
+        let photoSlides = 0;
+        let totalPhotos = 0;
+        state.cases.forEach((c) => {
+          const n = c.photos.length;
+          totalPhotos += n;
+          photoSlides += Math.ceil(n / 4);
+        });
+        const totalSlides = titleSlides + state.cases.length + photoSlides;
+        els.deckSlideTotal.textContent = `Est. ${totalSlides} ${totalSlides === 1 ? "slide" : "slides"} total`;
+        els.deckPhotoTotal.textContent = `${totalPhotos} ${totalPhotos === 1 ? "photo" : "photos"}`;
+      }
+
+      function renderSidebarCases() {
+        els.caseCountPill.textContent = String(state.cases.length);
+        els.caseList.innerHTML = "";
+
+        state.cases.forEach((c, idx) => {
+          const item = document.createElement("div");
+          item.className = "case-item" + (idx === state.activeCaseIndex ? " active" : "");
+          item.setAttribute("role", "listitem");
+          item.dataset.caseIndex = String(idx);
+
+          const top = document.createElement("div");
+          top.className = "case-item-top";
+
+          const labelEl = document.createElement("div");
+          labelEl.className = "case-item-label";
+          labelEl.textContent = c.case_label.trim() || `Case ${idx + 1}`;
+
+          const badge = document.createElement("span");
+          badge.className = "photo-badge";
+          badge.textContent = `${c.photos.length} ${c.photos.length === 1 ? "photo" : "photos"}`;
+
+          top.appendChild(labelEl);
+          top.appendChild(badge);
+
+          const specEl = document.createElement("div");
+          specEl.className = "case-item-specimen" + (c.specimen.trim() ? "" : " empty");
+          specEl.textContent = c.specimen.trim() || "No specimen entered";
+
+          const controls = document.createElement("div");
+          controls.className = "case-item-controls";
+
+          const moveGroup = document.createElement("div");
+          moveGroup.className = "case-item-controls-group";
+
+          const btnUp = document.createElement("button");
+          btnUp.type = "button";
+          btnUp.className = "btn-icon";
+          btnUp.title = "Move case up";
+          btnUp.setAttribute("aria-label", "Move case up");
+          btnUp.disabled = idx === 0;
+          btnUp.textContent = "↑";
+          btnUp.addEventListener("click", (e) => {
+            e.stopPropagation();
+            moveCase(idx, -1);
+          });
+
+          const btnDown = document.createElement("button");
+          btnDown.type = "button";
+          btnDown.className = "btn-icon";
+          btnDown.title = "Move case down";
+          btnDown.setAttribute("aria-label", "Move case down");
+          btnDown.disabled = idx === state.cases.length - 1;
+          btnDown.textContent = "↓";
+          btnDown.addEventListener("click", (e) => {
+            e.stopPropagation();
+            moveCase(idx, 1);
+          });
+
+          moveGroup.appendChild(btnUp);
+          moveGroup.appendChild(btnDown);
+
+          const editGroup = document.createElement("div");
+          editGroup.className = "case-item-controls-group";
+
+          const btnDup = document.createElement("button");
+          btnDup.type = "button";
+          btnDup.className = "btn-icon";
+          btnDup.title = "Duplicate case";
+          btnDup.setAttribute("aria-label", "Duplicate case");
+          btnDup.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+          btnDup.addEventListener("click", (e) => {
+            e.stopPropagation();
+            duplicateCase(idx);
+          });
+
+          const btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "btn-icon danger";
+          btnDel.title = "Delete case";
+          btnDel.setAttribute("aria-label", "Delete case");
+          btnDel.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+          btnDel.addEventListener("click", (e) => {
+            e.stopPropagation();
+            deleteCase(idx);
+          });
+
+          editGroup.appendChild(btnDup);
+          editGroup.appendChild(btnDel);
+
+          controls.appendChild(moveGroup);
+          controls.appendChild(editGroup);
+
+          item.appendChild(top);
+          item.appendChild(specEl);
+          item.appendChild(controls);
+
+          item.addEventListener("click", () => {
+            if (state.activeCaseIndex !== idx) {
+              state.activeCaseIndex = idx;
+              renderSidebarCases();
+              renderActiveCaseEditor();
+              renderPhotos();
+            }
+          });
+
+          els.caseList.appendChild(item);
+        });
+
+        renderDeckStats();
+      }
+
+      function updateActiveSidebarPreview() {
+        const activeCard = els.caseList.querySelector(`.case-item[data-case-index="${state.activeCaseIndex}"]`);
+        if (!activeCard) return;
+        const c = getActiveCase();
+        const labelEl = activeCard.querySelector(".case-item-label");
+        const specEl = activeCard.querySelector(".case-item-specimen");
+        if (labelEl) labelEl.textContent = c.case_label.trim() || `Case ${state.activeCaseIndex + 1}`;
+        if (specEl) {
+          specEl.textContent = c.specimen.trim() || "No specimen entered";
+          specEl.classList.toggle("empty", !c.specimen.trim());
+        }
+        els.caseEditorHeading.textContent = c.case_label.trim() || `Case ${state.activeCaseIndex + 1}`;
+        els.caseEditorSubtitle.textContent = c.specimen.trim() || "Structured Pathology Summary";
+      }
+
+      function renderActiveCaseEditor() {
+        const c = getActiveCase();
+        els.caseEditorHeading.textContent = c.case_label.trim() || `Case ${state.activeCaseIndex + 1}`;
+        els.caseEditorSubtitle.textContent = c.specimen.trim() || "Structured Pathology Summary";
+
+        els.caseLabel.value = c.case_label;
+        els.caseSpecimen.value = c.specimen;
+        els.caseClinicalContext.value = c.clinical_context;
+        els.casePrimaryDiagnosis.value = c.primary_diagnosis;
+        els.caseNottinghamGrade.value = c.nottingham_grade;
+        els.caseTumorSize.value = c.tumor_size;
+        els.caseDcis.value = c.dcis;
+        els.caseLvi.value = c.lvi;
+        els.caseMargins.value = c.margins;
+        els.caseLymphNodes.value = c.lymph_nodes;
+        els.casePtnmStage.value = c.ptnm_stage;
+        els.casePriorBiopsyTx.value = c.prior_biopsy_tx;
+
+        els.bioEr.value = c.biomarkers.er;
+        els.bioPr.value = c.biomarkers.pr;
+        els.bioHer2.value = c.biomarkers.her2;
+        els.bioKi67.value = c.biomarkers.ki67;
+        els.bioAdditionalIhc.value = c.biomarkers.additional_ihc;
+
+        els.caseKeyTakeaway.value = c.key_takeaway;
+      }
+
+      function renderPhotos() {
+        const c = getActiveCase();
+        const photos = c.photos;
+
+        els.photoSlideIndicator.textContent = getPhotoSlideBreakdown(photos.length);
+        els.emptyPhotosNote.hidden = photos.length > 0;
+        els.photoGrid.innerHTML = "";
+
+        photos.forEach((photo, idx) => {
+          const card = document.createElement("div");
+          card.className = "photo-card";
+
+          // Preview container
+          const wrap = document.createElement("div");
+          wrap.className = "photo-preview-wrap";
+
+          const img = document.createElement("img");
+          img.className = `photo-preview-img ${photo.fit_mode === "cover" ? "fit-cover" : "fit-contain"}`;
+          img.src = photo.image_data_url;
+          img.alt = photo.caption || photo.filename || `Photomicrograph ${idx + 1}`;
+
+          const badge = document.createElement("div");
+          const badgeText = formatPhotoBadge(photo.stain, photo.magnification);
+          badge.className = "photo-overlay-badge" + (badgeText ? "" : " hidden");
+          badge.textContent = badgeText;
+
+          const idxPill = document.createElement("div");
+          idxPill.className = "photo-index-pill";
+          idxPill.textContent = `#${idx + 1}`;
+
+          const fitTag = document.createElement("div");
+          fitTag.className = "photo-fit-tag";
+          fitTag.textContent = photo.fit_mode === "cover" ? "Fill Frame" : "Full Field";
+
+          wrap.appendChild(img);
+          wrap.appendChild(badge);
+          wrap.appendChild(idxPill);
+          wrap.appendChild(fitTag);
+
+          // Card body
+          const body = document.createElement("div");
+          body.className = "photo-card-body";
+
+          // Top row: filename + reorder/remove
+          const topRow = document.createElement("div");
+          topRow.className = "photo-top-row";
+
+          const fname = document.createElement("span");
+          fname.className = "photo-filename";
+          fname.textContent = photo.filename || `image_${idx + 1}`;
+          fname.title = photo.filename || "";
+
+          const actions = document.createElement("div");
+          actions.className = "photo-card-actions";
+
+          const btnLeft = document.createElement("button");
+          btnLeft.type = "button";
+          btnLeft.className = "btn-icon";
+          btnLeft.title = "Move photo left";
+          btnLeft.setAttribute("aria-label", "Move photo left");
+          btnLeft.disabled = idx === 0;
+          btnLeft.textContent = "←";
+          btnLeft.addEventListener("click", () => movePhoto(idx, -1));
+
+          const btnRight = document.createElement("button");
+          btnRight.type = "button";
+          btnRight.className = "btn-icon";
+          btnRight.title = "Move photo right";
+          btnRight.setAttribute("aria-label", "Move photo right");
+          btnRight.disabled = idx === photos.length - 1;
+          btnRight.textContent = "→";
+          btnRight.addEventListener("click", () => movePhoto(idx, 1));
+
+          const btnRemove = document.createElement("button");
+          btnRemove.type = "button";
+          btnRemove.className = "btn-icon danger";
+          btnRemove.title = "Remove photo";
+          btnRemove.setAttribute("aria-label", "Remove photo");
+          btnRemove.textContent = "✕";
+          btnRemove.addEventListener("click", () => removePhoto(idx));
+
+          actions.appendChild(btnLeft);
+          actions.appendChild(btnRight);
+          actions.appendChild(btnRemove);
+          topRow.appendChild(fname);
+          topRow.appendChild(actions);
+
+          // Quick-pick stain chips
+          const chipRow = document.createElement("div");
+          chipRow.className = "chip-row";
+          const chipButtons = [];
+
+          // Stain + Magnification row
+          const metaRow = document.createElement("div");
+          metaRow.className = "photo-meta-row";
+
+          const stainInput = document.createElement("input");
+          stainInput.type = "text";
+          stainInput.className = "input input-sm";
+          stainInput.placeholder = "Stain (e.g., H&E, ER, GATA3)";
+          stainInput.value = photo.stain;
+          stainInput.setAttribute("aria-label", "Stain name");
+
+          const magSelect = document.createElement("select");
+          magSelect.className = "select select-sm";
+          magSelect.setAttribute("aria-label", "Magnification");
+          MAGNIFICATIONS.forEach((m) => {
+            const opt = document.createElement("option");
+            opt.value = m;
+            opt.textContent = m === "" ? "(None)" : m;
+            if (photo.magnification === m) opt.selected = true;
+            magSelect.appendChild(opt);
+          });
+
+          function refreshBadgeAndChips() {
+            const text = formatPhotoBadge(photo.stain, photo.magnification);
+            badge.textContent = text;
+            badge.classList.toggle("hidden", !text);
+            const normalized = photo.stain.trim().toLowerCase();
+            chipButtons.forEach(({ btn, label }) => {
+              btn.classList.toggle("active", normalized === label.toLowerCase());
+            });
+          }
+
+          QUICK_STAINS.forEach((stainLabel) => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "stain-chip" + (photo.stain.trim().toLowerCase() === stainLabel.toLowerCase() ? " active" : "");
+            chip.textContent = stainLabel;
+            chip.addEventListener("click", () => {
+              photo.stain = stainLabel;
+              stainInput.value = stainLabel;
+              refreshBadgeAndChips();
+            });
+            chipButtons.push({ btn: chip, label: stainLabel });
+            chipRow.appendChild(chip);
+          });
+
+          stainInput.addEventListener("input", () => {
+            photo.stain = stainInput.value;
+            refreshBadgeAndChips();
+          });
+
+          magSelect.addEventListener("change", () => {
+            photo.magnification = magSelect.value;
+            refreshBadgeAndChips();
+          });
+
+          metaRow.appendChild(stainInput);
+          metaRow.appendChild(magSelect);
+
+          // Fit mode segmented toggle
+          const fitRow = document.createElement("div");
+          fitRow.className = "fit-row";
+
+          const fitLabel = document.createElement("span");
+          fitLabel.className = "fit-label";
+          fitLabel.textContent = "Image Fit";
+
+          const seg = document.createElement("div");
+          seg.className = "segmented";
+          seg.setAttribute("role", "group");
+          seg.setAttribute("aria-label", "Image fit mode");
+
+          const btnContain = document.createElement("button");
+          btnContain.type = "button";
+          btnContain.className = "segmented-btn" + (photo.fit_mode !== "cover" ? " active" : "");
+          btnContain.textContent = "Full Field";
+          btnContain.title = "No cropping — preserves margins";
+          btnContain.setAttribute("aria-pressed", photo.fit_mode !== "cover" ? "true" : "false");
+
+          const btnCover = document.createElement("button");
+          btnCover.type = "button";
+          btnCover.className = "segmented-btn" + (photo.fit_mode === "cover" ? " active" : "");
+          btnCover.textContent = "Fill Frame";
+          btnCover.title = "Fills the slide image frame (may crop edges)";
+          btnCover.setAttribute("aria-pressed", photo.fit_mode === "cover" ? "true" : "false");
+
+          function setFitMode(mode) {
+            photo.fit_mode = mode;
+            const isCover = mode === "cover";
+            img.classList.toggle("fit-cover", isCover);
+            img.classList.toggle("fit-contain", !isCover);
+            btnContain.classList.toggle("active", !isCover);
+            btnCover.classList.toggle("active", isCover);
+            btnContain.setAttribute("aria-pressed", !isCover ? "true" : "false");
+            btnCover.setAttribute("aria-pressed", isCover ? "true" : "false");
+            fitTag.textContent = isCover ? "Fill Frame" : "Full Field";
+          }
+
+          btnContain.addEventListener("click", () => setFitMode("contain"));
+          btnCover.addEventListener("click", () => setFitMode("cover"));
+
+          seg.appendChild(btnContain);
+          seg.appendChild(btnCover);
+          fitRow.appendChild(fitLabel);
+          fitRow.appendChild(seg);
+
+          // Optional caption
+          const captionInput = document.createElement("input");
+          captionInput.type = "text";
+          captionInput.className = "input input-sm";
+          captionInput.placeholder = "Optional caption (e.g., Invasive nests with prominent nucleoli)";
+          captionInput.value = photo.caption;
+          captionInput.setAttribute("aria-label", "Photo caption");
+          captionInput.addEventListener("input", () => {
+            photo.caption = captionInput.value;
+          });
+
+          body.appendChild(topRow);
+          body.appendChild(chipRow);
+          body.appendChild(metaRow);
+          body.appendChild(fitRow);
+          body.appendChild(captionInput);
+
+          card.appendChild(wrap);
+          card.appendChild(body);
+          els.photoGrid.appendChild(card);
+        });
+
+        renderDeckStats();
+      }
+
+      function renderAll() {
+        renderConferenceForm();
+        renderSidebarCases();
+        renderActiveCaseEditor();
+        renderPhotos();
+      }
+
+      /* -------------------------------------------------------------------
+       * Case Operations
+       * ------------------------------------------------------------------- */
+      function addCase() {
+        const nextNum = state.cases.length + 1;
+        state.cases.push(createEmptyCase(nextNum));
+        state.activeCaseIndex = state.cases.length - 1;
+        renderSidebarCases();
+        renderActiveCaseEditor();
+        renderPhotos();
+        els.caseLabel.focus();
+      }
+
+      function moveCase(idx, delta) {
+        const target = idx + delta;
+        if (target < 0 || target >= state.cases.length) return;
+        const [moved] = state.cases.splice(idx, 1);
+        state.cases.splice(target, 0, moved);
+        if (state.activeCaseIndex === idx) {
+          state.activeCaseIndex = target;
+        } else if (state.activeCaseIndex === target) {
+          state.activeCaseIndex = idx;
+        }
+        renderSidebarCases();
+      }
+
+      function duplicateCase(idx) {
+        const src = state.cases[idx];
+        if (!src) return;
+        const copy = JSON.parse(JSON.stringify(src));
+        copy.id = generateId("case");
+        copy.case_label = src.case_label ? `${src.case_label} (Copy)` : `Case ${state.cases.length + 1}`;
+        copy.photos = (copy.photos || []).map((p) => ({ ...p, id: generateId("photo") }));
+        state.cases.splice(idx + 1, 0, copy);
+        state.activeCaseIndex = idx + 1;
+        renderSidebarCases();
+        renderActiveCaseEditor();
+        renderPhotos();
+        showToast("Case duplicated", "success");
+      }
+
+      function deleteCase(idx) {
+        if (state.cases.length === 1) {
+          if (!window.confirm("Clear the only remaining case and start fresh?")) return;
+          state.cases = [createEmptyCase(1)];
+          state.activeCaseIndex = 0;
+          renderSidebarCases();
+          renderActiveCaseEditor();
+          renderPhotos();
+          showToast("Case cleared", "info");
+          return;
+        }
+        const label = state.cases[idx].case_label || `Case ${idx + 1}`;
+        if (!window.confirm(`Delete "${label}"?`)) return;
+        state.cases.splice(idx, 1);
+        if (state.activeCaseIndex >= state.cases.length) {
+          state.activeCaseIndex = state.cases.length - 1;
+        }
+        renderSidebarCases();
+        renderActiveCaseEditor();
+        renderPhotos();
+        showToast(`Deleted ${label}`, "info");
+      }
+
+      /* -------------------------------------------------------------------
+       * Photo Operations
+       * ------------------------------------------------------------------- */
+      function movePhoto(idx, delta) {
+        const c = getActiveCase();
+        const target = idx + delta;
+        if (target < 0 || target >= c.photos.length) return;
+        const [moved] = c.photos.splice(idx, 1);
+        c.photos.splice(target, 0, moved);
+        renderPhotos();
+      }
+
+      function removePhoto(idx) {
+        const c = getActiveCase();
+        c.photos.splice(idx, 1);
+        renderSidebarCases();
+        renderPhotos();
+      }
+
+      function isAllowedImageFile(file) {
+        const name = (file.name || "").toLowerCase();
+        return ALLOWED_EXTENSIONS.some((ext) => name.endsWith(ext));
+      }
+
+      async function handlePhotoFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        const validFiles = files.filter(isAllowedImageFile);
+        const skipped = files.length - validFiles.length;
+        if (skipped > 0) {
+          showToast(`Skipped ${skipped} unsupported file(s). Use TIFF, PNG, JPEG, or WEBP.`, "warning");
+        }
+        if (!validFiles.length) return;
+
+        const activeCase = getActiveCase();
+        let addedCount = 0;
+        let tiffCount = 0;
+
+        els.uploadProgress.classList.add("visible");
+
+        for (let i = 0; i < validFiles.length; i++) {
+          const file = validFiles[i];
+          const isTiff = /\.tiff?$/i.test(file.name);
+          els.uploadProgressText.textContent = isTiff
+            ? `Converting TIFF locally (${i + 1} of ${validFiles.length}): ${file.name}…`
+            : `Processing image (${i + 1} of ${validFiles.length}): ${file.name}…`;
+
+          try {
+            const fd = new FormData();
+            fd.append("file", file);
+            const resp = await fetch("/api/preview-image", {
+              method: "POST",
+              body: fd
+            });
+            if (!resp.ok) {
+              let errMsg = `HTTP ${resp.status}`;
+              try {
+                const errJson = await resp.json();
+                errMsg = errJson.detail || errJson.error || errJson.message || errMsg;
+              } catch (_) {}
+              throw new Error(errMsg);
+            }
+            const data = await resp.json();
+            activeCase.photos.push({
+              id: generateId("photo"),
+              filename: data.filename || file.name,
+              image_data_url: data.preview_data_url || "",
+              stain: "",
+              magnification: "",
+              caption: "",
+              fit_mode: "contain"
+            });
+            addedCount++;
+            if (isTiff) tiffCount++;
+          } catch (err) {
+            showToast(`Failed to process ${file.name}: ${err.message}`, "error", 4500);
+          }
+        }
+
+        els.uploadProgress.classList.remove("visible");
+
+        if (addedCount > 0) {
+          renderSidebarCases();
+          renderPhotos();
+          if (tiffCount > 0) {
+            showToast(
+              addedCount === 1
+                ? "TIFF converted locally"
+                : `${addedCount} images added (${tiffCount} TIFF converted locally)`,
+              "success"
+            );
+          } else {
+            showToast(addedCount === 1 ? "Photomicrograph added" : `${addedCount} photomicrographs added`, "success");
+          }
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * API & Session Actions
+       * ------------------------------------------------------------------- */
+      async function loadSampleCases() {
+        els.btnLoadSamples.disabled = true;
+        try {
+          const resp = await fetch("/api/sample-cases");
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}`);
+          }
+          const data = await resp.json();
+          state.conference = normalizeConference(data.conference);
+          const loadedCases = Array.isArray(data.cases) && data.cases.length
+            ? data.cases.map(normalizeCase)
+            : [createEmptyCase(1)];
+          state.cases = loadedCases;
+          state.activeCaseIndex = 0;
+          renderAll();
+          showToast(`Sample cases loaded (${state.cases.length} cases)`, "success");
+        } catch (err) {
+          showToast(`Could not load sample cases: ${err.message}`, "error", 4500);
+        } finally {
+          els.btnLoadSamples.disabled = false;
+        }
+      }
+
+      function buildDeckPayload() {
+        return {
+          conference: {
+            title: state.conference.title,
+            institution: state.conference.institution,
+            date: state.conference.date,
+            presenter: state.conference.presenter,
+            theme: state.conference.theme,
+            include_title_slide: !!state.conference.include_title_slide
+          },
+          cases: state.cases.map((c) => ({
+            id: c.id,
+            case_label: c.case_label,
+            specimen: c.specimen,
+            clinical_context: c.clinical_context,
+            primary_diagnosis: c.primary_diagnosis,
+            nottingham_grade: c.nottingham_grade,
+            tumor_size: c.tumor_size,
+            dcis: c.dcis,
+            lvi: c.lvi,
+            margins: c.margins,
+            lymph_nodes: c.lymph_nodes,
+            ptnm_stage: c.ptnm_stage,
+            prior_biopsy_tx: c.prior_biopsy_tx,
+            biomarkers: {
+              er: c.biomarkers.er,
+              pr: c.biomarkers.pr,
+              her2: c.biomarkers.her2,
+              ki67: c.biomarkers.ki67,
+              additional_ihc: c.biomarkers.additional_ihc
+            },
+            key_takeaway: c.key_takeaway,
+            photos: c.photos.map((p) => ({
+              id: p.id,
+              filename: p.filename,
+              image_data_url: p.image_data_url,
+              stain: p.stain,
+              magnification: p.magnification,
+              caption: p.caption,
+              fit_mode: p.fit_mode === "cover" ? "cover" : "contain"
+            }))
+          }))
+        };
+      }
+
+      function saveSessionJson() {
+        const payload = buildDeckPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const dateSlug = (state.conference.date || todayISO()).replace(/[^0-9A-Za-z_-]/g, "");
+        triggerDownload(blob, `tumorboard_session_${dateSlug}.json`);
+        showToast("Session saved locally (.json)", "success");
+      }
+
+      function loadSessionJsonFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.cases)) {
+              throw new Error("Invalid session file format (missing cases array).");
+            }
+            state.conference = normalizeConference(parsed.conference);
+            state.cases = parsed.cases.length
+              ? parsed.cases.map(normalizeCase)
+              : [createEmptyCase(1)];
+            state.activeCaseIndex = 0;
+            renderAll();
+            showToast(`Session restored (${state.cases.length} cases)`, "success");
+          } catch (err) {
+            showToast(`Failed to load session: ${err.message}`, "error", 4500);
+          }
+        };
+        reader.onerror = () => {
+          showToast("Could not read session file.", "error");
+        };
+        reader.readAsText(file);
+      }
+
+      async function exportPowerPoint() {
+        if (state.isExporting) return;
+        state.isExporting = true;
+        els.btnExportPptx.disabled = true;
+        els.exportBtnLabel.textContent = "Exporting .pptx…";
+
+        try {
+          const fd = new FormData();
+          fd.append("deck_json", JSON.stringify(buildDeckPayload()));
+          if (state.templateFile) {
+            fd.append("template_file", state.templateFile);
+          }
+
+          const resp = await fetch("/api/generate-pptx", {
+            method: "POST",
+            body: fd
+          });
+
+          if (!resp.ok) {
+            let errMsg = `HTTP ${resp.status}`;
+            try {
+              const errJson = await resp.json();
+              errMsg = errJson.detail || errJson.error || errJson.message || errMsg;
+            } catch (_) {
+              try {
+                const txt = await resp.text();
+                if (txt) errMsg = txt.slice(0, 180);
+              } catch (__) {}
+            }
+            throw new Error(errMsg);
+          }
+
+          const blob = await resp.blob();
+          const cdHeader = resp.headers.get("Content-Disposition");
+          const dateSlug = (state.conference.date || todayISO()).replace(/[^0-9A-Za-z_-]/g, "");
+          const filename = parseContentDispositionFilename(cdHeader) || `TumorBoard_${dateSlug}.pptx`;
+
+          triggerDownload(blob, filename);
+          showToast(`PowerPoint exported! (${filename})`, "success");
+        } catch (err) {
+          showToast(`Export failed: ${err.message}`, "error", 5000);
+        } finally {
+          state.isExporting = false;
+          els.btnExportPptx.disabled = false;
+          els.exportBtnLabel.textContent = "Export PowerPoint (.pptx)";
+        }
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      /* -------------------------------------------------------------------
+       * Event Wiring
+       * ------------------------------------------------------------------- */
+      function toggleConferenceSettings(forceOpen) {
+        state.conferenceExpanded = typeof forceOpen === "boolean" ? forceOpen : !state.conferenceExpanded;
+        updateConferenceCollapseUI();
+        if (state.conferenceExpanded) {
+          els.mainPane.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+
+      els.confCardHeader.addEventListener("click", () => toggleConferenceSettings());
+      els.confCardHeader.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleConferenceSettings();
+        }
+      });
+      els.sidebarConfBtn.addEventListener("click", () => toggleConferenceSettings(true));
+
+      // Conference field bindings
+      els.confTitle.addEventListener("input", () => {
+        state.conference.title = els.confTitle.value;
+        renderConferenceSummaries();
+      });
+      els.confInstitution.addEventListener("input", () => {
+        state.conference.institution = els.confInstitution.value;
+      });
+      els.confDate.addEventListener("input", () => {
+        state.conference.date = els.confDate.value;
+        renderConferenceSummaries();
+      });
+      els.confPresenter.addEventListener("input", () => {
+        state.conference.presenter = els.confPresenter.value;
+      });
+      els.confIncludeTitleSlide.addEventListener("change", () => {
+        state.conference.include_title_slide = els.confIncludeTitleSlide.checked;
+        renderDeckStats();
+      });
+
+      // Template file picker
+      els.btnChooseTemplate.addEventListener("click", () => els.templateFileInput.click());
+      els.templateFileInput.addEventListener("change", () => {
+        const f = els.templateFileInput.files && els.templateFileInput.files[0];
+        if (f) {
+          if (!f.name.toLowerCase().endsWith(".pptx")) {
+            showToast("Please select a valid .pptx PowerPoint template.", "warning");
+          } else {
+            state.templateFile = f;
+            renderConferenceSummaries();
+            showToast(`Hospital template attached: ${f.name}`, "success");
+          }
+        }
+        els.templateFileInput.value = "";
+      });
+      els.btnClearTemplate.addEventListener("click", () => {
+        state.templateFile = null;
+        renderConferenceSummaries();
+        showToast("Template cleared", "info");
+      });
+
+      // Case field bindings (no full re-render on keystroke)
+      const caseFieldBindings = [
+        [els.caseLabel, "case_label", true],
+        [els.caseSpecimen, "specimen", true],
+        [els.caseClinicalContext, "clinical_context", false],
+        [els.casePrimaryDiagnosis, "primary_diagnosis", false],
+        [els.caseNottinghamGrade, "nottingham_grade", false],
+        [els.caseTumorSize, "tumor_size", false],
+        [els.caseDcis, "dcis", false],
+        [els.caseLvi, "lvi", false],
+        [els.caseMargins, "margins", false],
+        [els.caseLymphNodes, "lymph_nodes", false],
+        [els.casePtnmStage, "ptnm_stage", false],
+        [els.casePriorBiopsyTx, "prior_biopsy_tx", false],
+        [els.caseKeyTakeaway, "key_takeaway", false]
+      ];
+
+      caseFieldBindings.forEach(([inputEl, key, syncSidebar]) => {
+        inputEl.addEventListener("input", () => {
+          const c = getActiveCase();
+          c[key] = inputEl.value;
+          if (syncSidebar) updateActiveSidebarPreview();
+        });
+      });
+
+      const biomarkerBindings = [
+        [els.bioEr, "er"],
+        [els.bioPr, "pr"],
+        [els.bioHer2, "her2"],
+        [els.bioKi67, "ki67"],
+        [els.bioAdditionalIhc, "additional_ihc"]
+      ];
+
+      biomarkerBindings.forEach(([inputEl, key]) => {
+        inputEl.addEventListener("input", () => {
+          const c = getActiveCase();
+          c.biomarkers[key] = inputEl.value;
+        });
+      });
+
+      // Topbar & Sidebar actions
+      els.btnAddCase.addEventListener("click", addCase);
+      els.btnLoadSamples.addEventListener("click", loadSampleCases);
+      els.btnSaveSession.addEventListener("click", saveSessionJson);
+      els.btnLoadSession.addEventListener("click", () => els.sessionFileInput.click());
+      els.sessionFileInput.addEventListener("change", () => {
+        const f = els.sessionFileInput.files && els.sessionFileInput.files[0];
+        if (f) loadSessionJsonFile(f);
+        els.sessionFileInput.value = "";
+      });
+      els.btnExportPptx.addEventListener("click", exportPowerPoint);
+
+      // Dropzone & photo file picker
+      els.photoDropzone.addEventListener("click", () => els.photoFileInput.click());
+      els.photoDropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          els.photoFileInput.click();
+        }
+      });
+      els.photoFileInput.addEventListener("change", () => {
+        if (els.photoFileInput.files && els.photoFileInput.files.length) {
+          handlePhotoFiles(els.photoFileInput.files);
+        }
+        els.photoFileInput.value = "";
+      });
+
+      ["dragenter", "dragover"].forEach((evtName) => {
+        els.photoDropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.photoDropzone.classList.add("dragover");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((evtName) => {
+        els.photoDropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.photoDropzone.classList.remove("dragover");
+        });
+      });
+
+      els.photoDropzone.addEventListener("drop", (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length) {
+          handlePhotoFiles(files);
+        }
+      });
+
+      // Prevent accidental navigation if user misses the dropzone
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("drop", (e) => e.preventDefault());
+
+      /* -------------------------------------------------------------------
+       * Initial Render
+       * ------------------------------------------------------------------- */
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
