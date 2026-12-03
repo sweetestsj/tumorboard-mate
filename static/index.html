@@ -1193,9 +1193,994 @@
       border: 0;
     }
 
+    /* Phase 2: Layout Mode Toggle & Conference Slots */
+    .layout-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .layout-mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      text-align: left;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+
+    .layout-mode-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    .layout-mode-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px var(--accent-ring);
+    }
+
+    .layout-mode-title {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .layout-mode-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* Phase 2: Photo Card SVG Overlay & Annotate Button */
+    .photo-anno-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .photo-overlay-badge,
+    .photo-index-pill,
+    .photo-fit-tag {
+      z-index: 3;
+    }
+
+    .photo-controls-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-annotate {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .btn-annotate:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-annotate.has-annotations {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .anno-count-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    /* Phase 2: Shared Modal Infrastructure */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(11, 18, 32, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-dialog {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 60px rgba(9, 14, 26, 0.35);
+      display: flex;
+      flex-direction: column;
+      max-height: 92vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #FCFDFE;
+      flex-shrink: 0;
+    }
+
+    .modal-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(27, 54, 93, 0.16);
+      white-space: nowrap;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: #FCFDFE;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .modal-footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    /* Phase 2: Annotation Editor Modal */
+    .anno-dialog {
+      max-width: 1060px;
+    }
+
+    .anno-toolbar {
+      padding: 10px 18px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .anno-tool-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .anno-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .anno-swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .anno-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.25);
+      padding: 0;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .anno-swatch:hover {
+      transform: scale(1.1);
+    }
+
+    .anno-swatch.active {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .anno-label-input {
+      width: 220px;
+      padding: 5px 9px;
+      font-size: 12.5px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #FFFFFF;
+    }
+
+    .anno-label-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+
+    .anno-stage {
+      background: #0B1220;
+      flex: 1;
+      min-height: 360px;
+      max-height: 62vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+      position: relative;
+      user-select: none;
+    }
+
+    .anno-canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 4px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .anno-hint-bar {
+      padding: 7px 18px;
+      background: #111827;
+      color: #CBD5E1;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    /* Phase 2: Import Schedule Modal */
+    .import-dialog {
+      max-width: 640px;
+    }
+
+    .import-summary-banner {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px solid rgba(27, 54, 93, 0.2);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .import-warnings-box {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: var(--warning-text);
+      font-size: 12.5px;
+      margin-bottom: 14px;
+    }
+
+    .import-warnings-title {
+      font-weight: 700;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .import-warnings-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .import-preview-list {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      max-height: 250px;
+      overflow-y: auto;
+    }
+
+    .import-preview-row {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .import-preview-row:last-child {
+      border-bottom: none;
+    }
+
+    .import-preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--text-primary);
+    }
+
+    .import-preview-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Phase 2: Dark-Theater 16:9 Live Slide Preview Modal */
+    .preview-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(9, 14, 26, 0.94);
+      display: flex;
+      flex-direction: column;
+      color: #F8FAFC;
+    }
+
+    .preview-backdrop[hidden] {
+      display: none;
+    }
+
+    .preview-topbar {
+      height: 56px;
+      padding: 0 20px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .preview-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .preview-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .preview-meta-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #CBD5E1;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      white-space: nowrap;
+    }
+
+    .preview-counter {
+      font-size: 13px;
+      font-weight: 600;
+      color: #E2E8F0;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preview-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-preview-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #F8FAFC;
+    }
+
+    .btn-preview-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #FFFFFF;
+    }
+
+    .preview-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 68px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preview-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 23, 42, 0.8);
+      color: #FFFFFF;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease, border-color 0.14s ease;
+      z-index: 5;
+    }
+
+    .preview-nav-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .preview-nav-btn.prev { left: 14px; }
+    .preview-nav-btn.next { right: 14px; }
+
+    /* Crisp 16:9 Slide Canvas */
+    .slide-frame-wrap {
+      width: min(100%, calc((100vh - 165px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+      background: #FFFFFF;
+      border-radius: 6px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      position: relative;
+      container-type: inline-size;
+      color: #1A202C;
+    }
+
+    .slide-inner {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--s-surface, #F4F7FA);
+      color: var(--s-text, #1A202C);
+      font-size: 1.35cqw;
+      line-height: 1.32;
+    }
+
+    /* Title Slide Layout */
+    .slide-title-layout {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      position: relative;
+    }
+
+    .slide-title-accent-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2.2%;
+      background: var(--s-primary, #1B365D);
+    }
+
+    .slide-title-topband {
+      height: 1.2%;
+      width: 100%;
+      background: var(--s-accent, #2B6CB0);
+    }
+
+    .slide-title-body {
+      flex: 1;
+      padding: 6% 7% 5% 8%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.8cqw;
+    }
+
+    .slide-title-kicker {
+      font-size: 1.2cqw;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--s-accent, #2B6CB0);
+    }
+
+    .slide-title-main {
+      font-size: 3.6cqw;
+      font-weight: 800;
+      color: var(--s-primary, #1B365D);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .slide-title-inst {
+      font-size: 1.85cqw;
+      font-weight: 500;
+      color: var(--s-muted, #4A5568);
+    }
+
+    .slide-title-rule {
+      width: 12%;
+      height: 0.35cqw;
+      border-radius: 999px;
+      background: var(--s-accent, #2B6CB0);
+    }
+
+    .slide-title-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2.5cqw;
+      font-size: 1.35cqw;
+      color: var(--s-text, #1A202C);
+      margin-top: 0.6cqw;
+    }
+
+    /* Content Slide Header & Footer */
+    .slide-custom-header {
+      background: rgba(15, 23, 42, 0.06);
+      border-bottom: 1px solid var(--s-border, #D6E0EB);
+      padding: 0.45cqw 2.4cqw;
+      font-size: 0.95cqw;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--s-muted, #4A5568);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .slide-header-bar {
+      background: var(--s-primary, #1B365D);
+      color: #FFFFFF;
+      padding: 1.25cqw 2.4cqw;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1.5cqw;
+      flex-shrink: 0;
+    }
+
+    .slide-header-title {
+      font-size: 2.05cqw;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slide-header-sub {
+      font-size: 1.25cqw;
+      color: rgba(255, 255, 255, 0.86);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      padding: 1.5cqw 2.4cqw 1.1cqw;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1cqw;
+      overflow: hidden;
+    }
+
+    .slide-context-banner {
+      background: #FFFFFF;
+      border: 1px solid var(--s-border, #D6E0EB);
+      border-left: 0.4cqw solid var(--s-accent, #2B6CB0);
+      border-radius: 0.4cqw;
+      padding: 0.7cqw 1.1cqw;
+      font-size: 1.18cqw;
+      color: var(--s-text, #1A202C);
+      flex-shrink: 0;
+    }
+
+    .slide-context-label {
+      font-weight: 700;
+      color: var(--s-primary, #1B365D);
+      margin-right: 0.5cqw;
+      text-transform: uppercase;
+      font-size: 1.0cqw;
+      letter-spacing: 0.04em;
+    }
+
+    .slide-summary-cols {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.72fr 1fr;
+      gap: 1.5cqw;
+      overflow: hidden;
+    }
+
+    .slide-panel {
+      background: #FFFFFF;
+      border: 1px solid var(--s-border, #D6E0EB);
+      border-radius: 0.5cqw;
+      padding: 1.0cqw 1.2cqw;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .slide-panel-title {
+      font-size: 1.05cqw;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--s-primary, #1B365D);
+      padding-bottom: 0.55cqw;
+      margin-bottom: 0.6cqw;
+      border-bottom: 1.5px solid var(--s-border, #D6E0EB);
+      flex-shrink: 0;
+    }
+
+    .slide-path-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 1.12cqw;
+    }
+
+    .slide-path-table tr {
+      border-bottom: 1px solid rgba(203, 213, 224, 0.55);
+    }
+
+    .slide-path-table tr:last-child {
+      border-bottom: none;
+    }
+
+    .slide-path-table th {
+      text-align: left;
+      font-weight: 700;
+      color: var(--s-muted, #4A5568);
+      padding: 0.42cqw 0.7cqw 0.42cqw 0;
+      width: 31%;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    .slide-path-table td {
+      color: var(--s-text, #1A202C);
+      padding: 0.42cqw 0;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .slide-bio-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65cqw;
+      overflow: hidden;
+    }
+
+    .slide-bio-card {
+      background: var(--s-surface, #F4F7FA);
+      border: 1px solid var(--s-border, #D6E0EB);
+      border-radius: 0.4cqw;
+      padding: 0.55cqw 0.85cqw;
+    }
+
+    .slide-bio-key {
+      font-size: 0.95cqw;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--s-primary, #1B365D);
+    }
+
+    .slide-bio-val {
+      font-size: 1.15cqw;
+      font-weight: 500;
+      color: var(--s-text, #1A202C);
+      margin-top: 0.15cqw;
+    }
+
+    .slide-takeaway {
+      background: var(--s-primary, #1B365D);
+      color: #FFFFFF;
+      border-radius: 0.45cqw;
+      padding: 0.75cqw 1.2cqw;
+      font-size: 1.15cqw;
+      flex-shrink: 0;
+    }
+
+    .slide-takeaway strong {
+      text-transform: uppercase;
+      font-size: 1.0cqw;
+      letter-spacing: 0.05em;
+      margin-right: 0.5cqw;
+      opacity: 0.88;
+    }
+
+    /* Combined Slide Layout */
+    .slide-combined-cols {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 1.4cqw;
+      overflow: hidden;
+    }
+
+    .slide-combined-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8cqw;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .slide-combined-left .slide-path-table {
+      font-size: 1.0cqw;
+    }
+
+    .slide-combined-left .slide-path-table th,
+    .slide-combined-left .slide-path-table td {
+      padding: 0.3cqw 0.4cqw 0.3cqw 0;
+    }
+
+    .slide-bio-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45cqw;
+    }
+
+    .slide-bio-pill {
+      background: var(--s-surface, #F4F7FA);
+      border: 1px solid var(--s-border, #D6E0EB);
+      border-radius: 0.35cqw;
+      padding: 0.25cqw 0.6cqw;
+      font-size: 0.98cqw;
+    }
+
+    .slide-bio-pill strong {
+      color: var(--s-primary, #1B365D);
+      margin-right: 0.25cqw;
+    }
+
+    .slide-combined-photos {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85cqw;
+      min-height: 0;
+      height: 100%;
+    }
+
+    /* Photomicrograph Grid Slide */
+    .slide-photo-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      gap: 1.2cqw;
+    }
+
+    .slide-photo-grid.count-1 {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr;
+    }
+
+    .slide-photo-grid.count-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: 1fr;
+    }
+
+    .slide-photo-grid.count-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+
+    .slide-photo-grid.count-3 .slide-photo-cell:nth-child(3) {
+      grid-column: 1 / -1;
+      width: 60%;
+      justify-self: center;
+    }
+
+    .slide-photo-grid.count-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+
+    .slide-photo-cell {
+      flex: 1;
+      min-height: 0;
+      background: #FFFFFF;
+      border: 1px solid var(--s-border, #D6E0EB);
+      border-radius: 0.45cqw;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .slide-photo-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: #0F172A;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-photo-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .slide-photo-img.fit-contain { object-fit: contain; }
+    .slide-photo-img.fit-cover { object-fit: cover; }
+
+    .slide-photo-pill {
+      position: absolute;
+      top: 0.7cqw;
+      left: 0.7cqw;
+      background: var(--s-badge, #1B365D);
+      color: #FFFFFF;
+      font-size: 1.0cqw;
+      font-weight: 700;
+      padding: 0.25cqw 0.7cqw;
+      border-radius: 0.35cqw;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      z-index: 3;
+    }
+
+    .slide-photo-caption {
+      padding: 0.45cqw 0.8cqw;
+      font-size: 1.02cqw;
+      color: var(--s-muted, #4A5568);
+      background: #FFFFFF;
+      border-top: 1px solid var(--s-border, #D6E0EB);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+    }
+
+    .slide-footer-bar {
+      padding: 0.55cqw 2.4cqw;
+      border-top: 1px solid var(--s-border, #D6E0EB);
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5cqw;
+      font-size: 0.95cqw;
+      color: var(--s-muted, #4A5568);
+      flex-shrink: 0;
+    }
+
+    /* Bottom Slide Strip */
+    .preview-strip {
+      height: 54px;
+      padding: 0 18px;
+      background: rgba(15, 23, 42, 0.95);
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .preview-pill {
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #CBD5E1;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .preview-pill:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+    }
+
+    .preview-pill.active {
+      background: var(--accent);
+      border-color: rgba(255, 255, 255, 0.45);
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+
     @media (max-width: 1040px) {
       .theme-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .layout-mode-grid {
+        grid-template-columns: 1fr;
       }
       .photo-grid {
         grid-template-columns: 1fr;
@@ -1233,6 +2218,13 @@
       }
       .form-grid, .form-grid-3 {
         grid-template-columns: 1fr;
+      }
+      .preview-stage {
+        padding: 12px 12px;
+      }
+      .preview-nav-btn {
+        width: 36px;
+        height: 36px;
       }
     }
   </style>
@@ -1272,6 +2264,16 @@
           Load Sample Cases
         </button>
 
+        <button type="button" class="btn" id="btnImportSchedule" title="Import de-identified cases from a weekly Excel (.xlsx) or Word (.docx) tumor board schedule">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+            <line x1="9" y1="4" x2="9" y2="20"/>
+          </svg>
+          <span id="importScheduleBtnLabel">Import Schedule (.xlsx/.docx)</span>
+        </button>
+        <input type="file" id="scheduleFileInput" accept=".xlsx,.docx" class="sr-only">
+
         <button type="button" class="btn" id="btnLoadSession" title="Restore a saved .json session from disk">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -1289,6 +2291,15 @@
             <polyline points="7 3 7 8 15 8"/>
           </svg>
           Save Session (.json)
+        </button>
+
+        <button type="button" class="btn" id="btnPreviewSlides" title="Preview 16:9 tumor board slides locally before exporting">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+          Preview Slides
         </button>
 
         <button type="button" class="btn btn-primary" id="btnExportPptx">
@@ -1388,6 +2399,35 @@
                 <div class="field full">
                   <label>Color Theme</label>
                   <div class="theme-grid" id="themePicker" role="group" aria-label="Slide color theme"></div>
+                </div>
+
+                <div class="field full">
+                  <label>Slide Layout Mode</label>
+                  <div class="layout-mode-grid" id="layoutModePicker" role="group" aria-label="Slide layout mode">
+                    <button type="button" class="layout-mode-btn active" id="btnLayoutTwoSlide" data-layout="two_slide" aria-pressed="true">
+                      <span class="layout-mode-title">2 Slides / Case</span>
+                      <span class="layout-mode-desc">Dedicated Pathology Summary slide + Photomicrograph slide(s) (1–4 per slide).</span>
+                    </button>
+                    <button type="button" class="layout-mode-btn" id="btnLayoutCombined" data-layout="combined" aria-pressed="false">
+                      <span class="layout-mode-title">1 Combined Slide / Case</span>
+                      <span class="layout-mode-desc">Summary + up to 2 Photos side-by-side; 3+ photos spill cleanly onto extra slides.</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="confHeaderText">
+                    Custom Header Slot
+                    <span class="field-optional">Optional</span>
+                  </label>
+                  <input type="text" id="confHeaderText" class="input" placeholder="e.g., CONFIDENTIAL — Breast Tumor Board">
+                </div>
+                <div class="field">
+                  <label for="confFooterText">
+                    Custom Footer Slot
+                    <span class="field-optional">Optional</span>
+                  </label>
+                  <input type="text" id="confFooterText" class="input" placeholder="e.g., Department of Pathology • Clinical Conference Use Only">
                 </div>
               </div>
 
@@ -1578,6 +2618,143 @@
     </div>
   </div>
 
+  <!-- Phase 2 Modal 1: Local Photomicrograph Annotation Editor -->
+  <div class="modal-backdrop" id="annoModal" role="dialog" aria-modal="true" aria-labelledby="annoModalTitle" hidden>
+    <div class="modal-dialog anno-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3 class="modal-title" id="annoModalTitle">Annotate Photomicrograph</h3>
+          <span class="modal-pill" id="annoPhotoBadge">Photo</span>
+          <span class="modal-pill" id="annoCountPill">0 annotations</span>
+        </div>
+        <button type="button" class="btn-icon" id="btnAnnoClose" aria-label="Close annotation editor" title="Cancel (Esc)">✕</button>
+      </div>
+
+      <div class="anno-toolbar">
+        <div class="anno-tool-group">
+          <span class="anno-group-label">Tool</span>
+          <div class="segmented" role="group" aria-label="Annotation tool">
+            <button type="button" class="segmented-btn active" data-anno-tool="arrow" aria-pressed="true">↗ Arrow</button>
+            <button type="button" class="segmented-btn" data-anno-tool="circle" aria-pressed="false">◯ Circle / Region</button>
+            <button type="button" class="segmented-btn" data-anno-tool="text" aria-pressed="false">T Text Callout</button>
+          </div>
+        </div>
+
+        <div class="anno-tool-group">
+          <span class="anno-group-label">Color</span>
+          <div class="anno-swatches" id="annoColorSwatches" role="group" aria-label="Annotation color"></div>
+        </div>
+
+        <div class="anno-tool-group">
+          <span class="anno-group-label">Stroke</span>
+          <div class="segmented" role="group" aria-label="Stroke width">
+            <button type="button" class="segmented-btn" data-anno-stroke="2" aria-pressed="false">Thin 2</button>
+            <button type="button" class="segmented-btn active" data-anno-stroke="3" aria-pressed="true">Medium 3</button>
+            <button type="button" class="segmented-btn" data-anno-stroke="5" aria-pressed="false">Bold 5</button>
+          </div>
+        </div>
+
+        <div class="anno-tool-group" style="flex: 1; min-width: 190px;">
+          <input type="text" id="annoLabelInput" class="anno-label-input" style="width: 100%;" placeholder="Optional label for next arrow/circle…" aria-label="Annotation label or callout text">
+        </div>
+
+        <div class="anno-tool-group">
+          <button type="button" class="btn btn-sm" id="btnAnnoUndo" title="Undo last annotation (Ctrl+Z)">Undo</button>
+          <button type="button" class="btn btn-sm btn-danger-ghost" id="btnAnnoClear" title="Clear all annotations on this image">Clear All</button>
+        </div>
+      </div>
+
+      <div class="anno-stage" id="annoStage">
+        <canvas id="annoCanvas" class="anno-canvas"></canvas>
+      </div>
+
+      <div class="anno-hint-bar">
+        <span id="annoHintText">Click and drag on the photomicrograph to draw an arrow.</span>
+        <span style="opacity: 0.75;">Non-destructive • Saved locally in normalized coordinates</span>
+      </div>
+
+      <div class="modal-footer">
+        <span class="hint-text">Tip: Annotations render cleanly both in Live Preview and exported PowerPoint slides.</span>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn" id="btnAnnoCancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnAnnoSave">Save Annotations</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 2 Modal 2: Weekly Schedule Import Confirmation -->
+  <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle" hidden>
+    <div class="modal-dialog import-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3 class="modal-title" id="importModalTitle">Import Weekly Schedule</h3>
+          <span class="modal-pill" id="importFormatPill">.XLSX</span>
+        </div>
+        <button type="button" class="btn-icon" id="btnImportClose" aria-label="Close import modal">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="import-summary-banner" id="importSummaryBanner"></div>
+
+        <div class="import-warnings-box" id="importWarningsBox" hidden>
+          <div class="import-warnings-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            HIPAA Safety &amp; Import Notices
+          </div>
+          <ul class="import-warnings-list" id="importWarningsList"></ul>
+        </div>
+
+        <div class="import-preview-list" id="importPreviewList"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btnImportCancel">Cancel</button>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn" id="btnImportAppend">Append to Current Cases</button>
+          <button type="button" class="btn btn-primary" id="btnImportReplace">Replace Current Cases</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 2 Modal 3: Dark-Theater 16:9 Live Slide Preview -->
+  <div class="preview-backdrop" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle" hidden>
+    <div class="preview-topbar">
+      <div class="preview-topbar-left">
+        <span class="preview-title" id="previewModalTitle">Live Slide Preview</span>
+        <span class="preview-meta-pill" id="previewThemePill">Clinical Navy</span>
+        <span class="preview-meta-pill" id="previewLayoutPill">2 Slides / Case</span>
+      </div>
+
+      <div class="preview-counter" id="previewCounter">Slide 1 of 1</div>
+
+      <div class="preview-topbar-right">
+        <button type="button" class="btn btn-primary btn-sm" id="btnPreviewExportPptx" style="height: 32px; padding: 0 12px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Export PowerPoint (.pptx)
+        </button>
+        <button type="button" class="btn btn-preview-ghost btn-sm" id="btnPreviewClose" style="height: 32px; padding: 0 11px;" title="Close Preview (Esc)">Close ✕</button>
+      </div>
+    </div>
+
+    <div class="preview-stage">
+      <button type="button" class="preview-nav-btn prev" id="btnPreviewPrev" aria-label="Previous slide" title="Previous slide (←)">←</button>
+      <div class="slide-frame-wrap" id="previewSlideFrame"></div>
+      <button type="button" class="preview-nav-btn next" id="btnPreviewNext" aria-label="Next slide" title="Next slide (→)">→</button>
+    </div>
+
+    <div class="preview-strip" id="previewSlideStrip" role="tablist" aria-label="Slide navigation"></div>
+  </div>
+
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
@@ -1589,15 +2766,55 @@
        * Constants & Theme Definitions
        * ------------------------------------------------------------------- */
       const THEMES = [
-        { id: "clinical_navy",     name: "Clinical Navy",     hex: "#1B365D", hover: "#142A4A", soft: "#E8EFF8", ring: "rgba(27, 54, 93, 0.16)" },
-        { id: "surgical_teal",     name: "Surgical Teal",     hex: "#0F4C5C", hover: "#0B3A47", soft: "#E6F3F6", ring: "rgba(15, 76, 92, 0.16)" },
-        { id: "academic_burgundy", name: "Academic Burgundy", hex: "#6B1D2F", hover: "#541624", soft: "#F7EBEF", ring: "rgba(107, 29, 47, 0.16)" },
-        { id: "neutral_slate",     name: "Neutral Slate",     hex: "#2D3748", hover: "#1F2734", soft: "#EDF0F4", ring: "rgba(45, 55, 72, 0.16)" }
+        {
+          id: "clinical_navy",
+          name: "Clinical Navy",
+          hex: "#1B365D",
+          hover: "#142A4A",
+          soft: "#E8EFF8",
+          ring: "rgba(27, 54, 93, 0.16)",
+          slide: { primary: "#1B365D", accent: "#2B6CB0", surface: "#F4F7FA", border: "#D6E0EB", text: "#1A202C", muted: "#4A5568", badge: "#1B365D" }
+        },
+        {
+          id: "surgical_teal",
+          name: "Surgical Teal",
+          hex: "#0F4C5C",
+          hover: "#0B3A47",
+          soft: "#E6F3F6",
+          ring: "rgba(15, 76, 92, 0.16)",
+          slide: { primary: "#0F4C5C", accent: "#1B7A8A", surface: "#F2F8F9", border: "#CFE2E6", text: "#1A202C", muted: "#4A5568", badge: "#0F4C5C" }
+        },
+        {
+          id: "academic_burgundy",
+          name: "Academic Burgundy",
+          hex: "#6B1D2F",
+          hover: "#541624",
+          soft: "#F7EBEF",
+          ring: "rgba(107, 29, 47, 0.16)",
+          slide: { primary: "#6B1D2F", accent: "#9B2C46", surface: "#FAF4F5", border: "#E8D4D8", text: "#1F1A1C", muted: "#5A4A4E", badge: "#6B1D2F" }
+        },
+        {
+          id: "neutral_slate",
+          name: "Neutral Slate",
+          hex: "#2D3748",
+          hover: "#1F2734",
+          soft: "#EDF0F4",
+          ring: "rgba(45, 55, 72, 0.16)",
+          slide: { primary: "#2D3748", accent: "#4A5568", surface: "#F7F8FA", border: "#CBD5E0", text: "#1A202C", muted: "#4A5568", badge: "#2D3748" }
+        }
       ];
 
       const QUICK_STAINS = ["H&E", "ER", "PR", "HER2", "Ki-67", "p63", "E-cadherin", "CK5/6"];
       const MAGNIFICATIONS = ["", "2x", "4x", "10x", "20x", "40x"];
       const ALLOWED_EXTENSIONS = [".tif", ".tiff", ".png", ".jpg", ".jpeg", ".webp"];
+      const ANNO_COLORS = [
+        { name: "Yellow", hex: "#FACC15" },
+        { name: "Red",    hex: "#EF4444" },
+        { name: "Cyan",   hex: "#22D3EE" },
+        { name: "Lime",   hex: "#4ADE80" },
+        { name: "White",  hex: "#FFFFFF" },
+        { name: "Black",  hex: "#111827" }
+      ];
 
       /* -------------------------------------------------------------------
        * Helpers
@@ -1615,6 +2832,21 @@
           return `${prefix}_${window.crypto.randomUUID().slice(0, 8)}`;
         }
         return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function clamp01(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return 0;
+        return Math.max(0, Math.min(1, n));
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
       }
 
       function createEmptyCase(indexNumber) {
@@ -1653,7 +2885,28 @@
           date: typeof c.date === "string" && c.date ? c.date : todayISO(),
           presenter: typeof c.presenter === "string" ? c.presenter : "",
           theme: validThemeIds.includes(c.theme) ? c.theme : "clinical_navy",
-          include_title_slide: typeof c.include_title_slide === "boolean" ? c.include_title_slide : true
+          include_title_slide: typeof c.include_title_slide === "boolean" ? c.include_title_slide : true,
+          layout_mode: c.layout_mode === "combined" ? "combined" : "two_slide",
+          header_text: typeof c.header_text === "string" ? c.header_text : "",
+          footer_text: typeof c.footer_text === "string" ? c.footer_text : ""
+        };
+      }
+
+      function normalizeAnnotation(raw) {
+        const a = raw && typeof raw === "object" ? raw : {};
+        const validTypes = ["arrow", "circle", "text"];
+        const type = validTypes.includes(a.type) ? a.type : "arrow";
+        const sw = Number(a.stroke_width);
+        return {
+          id: typeof a.id === "string" && a.id ? a.id : generateId("anno"),
+          type,
+          x1: clamp01(a.x1),
+          y1: clamp01(a.y1),
+          x2: clamp01(a.x2 != null ? a.x2 : a.x1),
+          y2: clamp01(a.y2 != null ? a.y2 : a.y1),
+          text: typeof a.text === "string" ? a.text : "",
+          color: typeof a.color === "string" && /^#[0-9a-fA-F]{6}$/.test(a.color) ? a.color : "#FACC15",
+          stroke_width: Number.isFinite(sw) && sw >= 1 && sw <= 12 ? sw : 3
         };
       }
 
@@ -1666,7 +2919,8 @@
           stain: typeof p.stain === "string" ? p.stain : "",
           magnification: typeof p.magnification === "string" ? p.magnification : "",
           caption: typeof p.caption === "string" ? p.caption : "",
-          fit_mode: p.fit_mode === "cover" ? "cover" : "contain"
+          fit_mode: p.fit_mode === "cover" ? "cover" : "contain",
+          annotations: Array.isArray(p.annotations) ? p.annotations.map(normalizeAnnotation) : []
         };
       }
 
@@ -1700,8 +2954,35 @@
         };
       }
 
+      function getCaseSlideCount(caseItem, layoutMode) {
+        const n = (caseItem.photos || []).length;
+        if (layoutMode === "combined") {
+          if (n === 0) return 1;
+          if (n <= 2) return 1;
+          return 1 + Math.ceil((n - 2) / 4);
+        }
+        return 1 + Math.ceil(n / 4);
+      }
+
       function getPhotoSlideBreakdown(count) {
         if (!count) return "0 photos → No photomicrograph slides";
+        const photoWord = count === 1 ? "photo" : "photos";
+        if (state.conference.layout_mode === "combined") {
+          if (count <= 2) {
+            return `${count} ${photoWord} → Embedded on Combined Slide (0 extra slides)`;
+          }
+          const extra = count - 2;
+          const extraSlides = Math.ceil(extra / 4);
+          const chunks = [];
+          let rem = extra;
+          while (rem > 0) {
+            const take = Math.min(4, rem);
+            chunks.push(take);
+            rem -= take;
+          }
+          const slideWord = extraSlides === 1 ? "spillover slide" : "spillover slides";
+          return `${count} ${photoWord} → 2 on Combined Slide + ${extraSlides} ${slideWord} (${chunks.join(" + ")})`;
+        }
         const slides = Math.ceil(count / 4);
         const chunks = [];
         let remaining = count;
@@ -1710,7 +2991,6 @@
           chunks.push(take);
           remaining -= take;
         }
-        const photoWord = count === 1 ? "photo" : "photos";
         const slideWord = slides === 1 ? "photomicrograph slide" : "photomicrograph slides";
         return `${count} ${photoWord} → ${slides} ${slideWord} (${chunks.join(" + ")})`;
       }
@@ -1740,6 +3020,128 @@
       }
 
       /* -------------------------------------------------------------------
+       * Lightweight SVG Annotation Overlay Renderer (Zero external URLs)
+       * ------------------------------------------------------------------- */
+      function buildAnnotationsSvgInner(annotations, vw, vh) {
+        if (!Array.isArray(annotations) || !annotations.length) return "";
+        const scaleRef = Math.min(vw, vh);
+        const parts = [];
+
+        annotations.forEach((a) => {
+          const color = escapeHtml(a.color || "#FACC15");
+          const sw = Math.max(2, (Number(a.stroke_width) || 3) * (scaleRef / 420));
+          const fontSize = Math.max(18, Math.round(scaleRef * 0.045));
+          const x1 = a.x1 * vw;
+          const y1 = a.y1 * vh;
+          const x2 = a.x2 * vw;
+          const y2 = a.y2 * vh;
+          const label = (a.text || "").trim();
+
+          if (a.type === "arrow") {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            const headLen = Math.max(14, sw * 4.2);
+            const angle = Math.atan2(dy, dx);
+            const hx1 = x2 - headLen * Math.cos(angle - Math.PI / 6);
+            const hy1 = y2 - headLen * Math.sin(angle - Math.PI / 6);
+            const hx2 = x2 - headLen * Math.cos(angle + Math.PI / 6);
+            const hy2 = y2 - headLen * Math.sin(angle + Math.PI / 6);
+            const shaftEndX = len > headLen ? x2 - (headLen * 0.65) * Math.cos(angle) : x2;
+            const shaftEndY = len > headLen ? y2 - (headLen * 0.65) * Math.sin(angle) : y2;
+
+            parts.push(
+              `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${shaftEndX.toFixed(1)}" y2="${shaftEndY.toFixed(1)}" stroke="rgba(0,0,0,0.55)" stroke-width="${(sw + 2.5).toFixed(1)}" stroke-linecap="round"/>`,
+              `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${shaftEndX.toFixed(1)}" y2="${shaftEndY.toFixed(1)}" stroke="${color}" stroke-width="${sw.toFixed(1)}" stroke-linecap="round"/>`,
+              `<polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${hx1.toFixed(1)},${hy1.toFixed(1)} ${hx2.toFixed(1)},${hy2.toFixed(1)}" fill="${color}" stroke="rgba(0,0,0,0.45)" stroke-width="1"/>`
+            );
+            if (label) {
+              const padX = fontSize * 0.45;
+              const pillW = Math.max(fontSize * 1.8, label.length * fontSize * 0.58 + padX * 2);
+              const pillH = fontSize * 1.45;
+              const lx = Math.max(4, Math.min(vw - pillW - 4, x1 - pillW * 0.2));
+              const ly = Math.max(4, Math.min(vh - pillH - 4, y1 - pillH - 6));
+              parts.push(
+                `<rect x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH.toFixed(1)}" rx="6" fill="rgba(15,23,42,0.82)"/>`,
+                `<text x="${(lx + padX).toFixed(1)}" y="${(ly + fontSize * 1.05).toFixed(1)}" fill="${color}" font-size="${fontSize}" font-weight="700" font-family="sans-serif">${escapeHtml(label)}</text>`
+              );
+            }
+          } else if (a.type === "circle") {
+            const cx = (x1 + x2) / 2;
+            const cy = (y1 + y2) / 2;
+            const rx = Math.max(6, Math.abs(x2 - x1) / 2);
+            const ry = Math.max(6, Math.abs(y2 - y1) / 2);
+            parts.push(
+              `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="${(sw + 2.5).toFixed(1)}"/>`,
+              `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${sw.toFixed(1)}"/>`
+            );
+            if (label) {
+              const padX = fontSize * 0.45;
+              const pillW = Math.max(fontSize * 1.8, label.length * fontSize * 0.58 + padX * 2);
+              const pillH = fontSize * 1.45;
+              const lx = Math.max(4, Math.min(vw - pillW - 4, cx - pillW / 2));
+              const ly = Math.max(4, Math.min(vh - pillH - 4, Math.min(y1, y2) - pillH - 6));
+              parts.push(
+                `<rect x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH.toFixed(1)}" rx="6" fill="rgba(15,23,42,0.82)"/>`,
+                `<text x="${(lx + padX).toFixed(1)}" y="${(ly + fontSize * 1.05).toFixed(1)}" fill="${color}" font-size="${fontSize}" font-weight="700" font-family="sans-serif">${escapeHtml(label)}</text>`
+              );
+            }
+          } else if (a.type === "text" && label) {
+            const padX = fontSize * 0.5;
+            const pillW = Math.max(fontSize * 1.8, label.length * fontSize * 0.58 + padX * 2);
+            const pillH = fontSize * 1.5;
+            const lx = Math.max(4, Math.min(vw - pillW - 4, x1));
+            const ly = Math.max(4, Math.min(vh - pillH - 4, y1 - pillH / 2));
+            parts.push(
+              `<rect x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH.toFixed(1)}" rx="6" fill="rgba(15,23,42,0.84)" stroke="${color}" stroke-width="2"/>`,
+              `<text x="${(lx + padX).toFixed(1)}" y="${(ly + fontSize * 1.08).toFixed(1)}" fill="${color}" font-size="${fontSize}" font-weight="700" font-family="sans-serif">${escapeHtml(label)}</text>`
+            );
+          }
+        });
+
+        return parts.join("");
+      }
+
+      function syncPhotoOverlay(imgEl, svgEl, annotations, fitMode) {
+        if (!svgEl) return;
+        const list = Array.isArray(annotations) ? annotations : [];
+        if (!list.length) {
+          svgEl.innerHTML = "";
+          return;
+        }
+        const wrap = imgEl && imgEl.parentElement;
+        const cw = wrap ? wrap.clientWidth : 0;
+        const ch = wrap ? wrap.clientHeight : 0;
+        const nw = imgEl ? imgEl.naturalWidth : 0;
+        const nh = imgEl ? imgEl.naturalHeight : 0;
+
+        let vw = 1000;
+        let vh = 750;
+        if (nw > 0 && nh > 0) {
+          vh = Math.max(200, Math.round(1000 * (nh / nw)));
+        }
+        svgEl.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
+        svgEl.innerHTML = buildAnnotationsSvgInner(list, vw, vh);
+
+        if (cw > 0 && ch > 0 && nw > 0 && nh > 0) {
+          const scale = fitMode === "cover" ? Math.max(cw / nw, ch / nh) : Math.min(cw / nw, ch / nh);
+          const rw = nw * scale;
+          const rh = nh * scale;
+          const left = (cw - rw) / 2;
+          const top = (ch - rh) / 2;
+          svgEl.style.left = `${(left / cw) * 100}%`;
+          svgEl.style.top = `${(top / ch) * 100}%`;
+          svgEl.style.width = `${(rw / cw) * 100}%`;
+          svgEl.style.height = `${(rh / ch) * 100}%`;
+        } else {
+          svgEl.style.left = "0";
+          svgEl.style.top = "0";
+          svgEl.style.width = "100%";
+          svgEl.style.height = "100%";
+        }
+      }
+
+      /* -------------------------------------------------------------------
        * Application State
        * ------------------------------------------------------------------- */
       const state = {
@@ -1749,7 +3151,28 @@
         conferenceExpanded: false,
         templateFile: null,
         isExporting: false,
-        uploadingCount: 0
+        isImporting: false,
+        uploadingCount: 0,
+        pendingImport: null,
+        preview: {
+          open: false,
+          slides: [],
+          index: 0
+        },
+        anno: {
+          open: false,
+          photoIndex: -1,
+          draft: [],
+          tool: "arrow",
+          color: "#FACC15",
+          strokeWidth: 3,
+          img: null,
+          isDrawing: false,
+          startX: 0,
+          startY: 0,
+          currX: 0,
+          currY: 0
+        }
       };
 
       /* -------------------------------------------------------------------
@@ -1758,9 +3181,13 @@
       const els = {
         // Header
         btnLoadSamples: document.getElementById("btnLoadSamples"),
+        btnImportSchedule: document.getElementById("btnImportSchedule"),
+        importScheduleBtnLabel: document.getElementById("importScheduleBtnLabel"),
+        scheduleFileInput: document.getElementById("scheduleFileInput"),
         btnLoadSession: document.getElementById("btnLoadSession"),
         sessionFileInput: document.getElementById("sessionFileInput"),
         btnSaveSession: document.getElementById("btnSaveSession"),
+        btnPreviewSlides: document.getElementById("btnPreviewSlides"),
         btnExportPptx: document.getElementById("btnExportPptx"),
         exportBtnLabel: document.getElementById("exportBtnLabel"),
 
@@ -1787,12 +3214,55 @@
         confDate: document.getElementById("confDate"),
         confPresenter: document.getElementById("confPresenter"),
         themePicker: document.getElementById("themePicker"),
+        btnLayoutTwoSlide: document.getElementById("btnLayoutTwoSlide"),
+        btnLayoutCombined: document.getElementById("btnLayoutCombined"),
+        confHeaderText: document.getElementById("confHeaderText"),
+        confFooterText: document.getElementById("confFooterText"),
         confIncludeTitleSlide: document.getElementById("confIncludeTitleSlide"),
         templateDesc: document.getElementById("templateDesc"),
         templateFilePill: document.getElementById("templateFilePill"),
         btnChooseTemplate: document.getElementById("btnChooseTemplate"),
         btnClearTemplate: document.getElementById("btnClearTemplate"),
         templateFileInput: document.getElementById("templateFileInput"),
+
+        // Annotation modal
+        annoModal: document.getElementById("annoModal"),
+        annoPhotoBadge: document.getElementById("annoPhotoBadge"),
+        annoCountPill: document.getElementById("annoCountPill"),
+        btnAnnoClose: document.getElementById("btnAnnoClose"),
+        annoColorSwatches: document.getElementById("annoColorSwatches"),
+        annoLabelInput: document.getElementById("annoLabelInput"),
+        btnAnnoUndo: document.getElementById("btnAnnoUndo"),
+        btnAnnoClear: document.getElementById("btnAnnoClear"),
+        annoStage: document.getElementById("annoStage"),
+        annoCanvas: document.getElementById("annoCanvas"),
+        annoHintText: document.getElementById("annoHintText"),
+        btnAnnoCancel: document.getElementById("btnAnnoCancel"),
+        btnAnnoSave: document.getElementById("btnAnnoSave"),
+
+        // Import modal
+        importModal: document.getElementById("importModal"),
+        importFormatPill: document.getElementById("importFormatPill"),
+        btnImportClose: document.getElementById("btnImportClose"),
+        importSummaryBanner: document.getElementById("importSummaryBanner"),
+        importWarningsBox: document.getElementById("importWarningsBox"),
+        importWarningsList: document.getElementById("importWarningsList"),
+        importPreviewList: document.getElementById("importPreviewList"),
+        btnImportCancel: document.getElementById("btnImportCancel"),
+        btnImportAppend: document.getElementById("btnImportAppend"),
+        btnImportReplace: document.getElementById("btnImportReplace"),
+
+        // Preview modal
+        previewModal: document.getElementById("previewModal"),
+        previewThemePill: document.getElementById("previewThemePill"),
+        previewLayoutPill: document.getElementById("previewLayoutPill"),
+        previewCounter: document.getElementById("previewCounter"),
+        btnPreviewExportPptx: document.getElementById("btnPreviewExportPptx"),
+        btnPreviewClose: document.getElementById("btnPreviewClose"),
+        btnPreviewPrev: document.getElementById("btnPreviewPrev"),
+        btnPreviewNext: document.getElementById("btnPreviewNext"),
+        previewSlideFrame: document.getElementById("previewSlideFrame"),
+        previewSlideStrip: document.getElementById("previewSlideStrip"),
 
         // Case editor
         caseEditorHeading: document.getElementById("caseEditorHeading"),
@@ -1911,18 +3381,28 @@
         });
       }
 
+      function renderLayoutModePicker() {
+        const isCombined = state.conference.layout_mode === "combined";
+        els.btnLayoutTwoSlide.classList.toggle("active", !isCombined);
+        els.btnLayoutTwoSlide.setAttribute("aria-pressed", !isCombined ? "true" : "false");
+        els.btnLayoutCombined.classList.toggle("active", isCombined);
+        els.btnLayoutCombined.setAttribute("aria-pressed", isCombined ? "true" : "false");
+      }
+
       function renderConferenceSummaries() {
         const c = state.conference;
         const theme = THEMES.find((t) => t.id === c.theme) || THEMES[0];
+        const layoutShort = c.layout_mode === "combined" ? "Combined" : "2 Slides/Case";
 
         els.sidebarConfTitle.textContent = c.title.trim() || "Untitled Conference";
         els.sidebarConfDate.textContent = c.date || "No date set";
-        els.sidebarTemplateStatus.textContent = state.templateFile ? "Template attached" : theme.name;
+        els.sidebarTemplateStatus.textContent = state.templateFile ? "Template attached" : layoutShort;
 
         const parts = [];
         if (c.title.trim()) parts.push(c.title.trim());
         if (c.date) parts.push(c.date);
         parts.push(theme.name);
+        parts.push(layoutShort);
         if (state.templateFile) parts.push(`Template: ${state.templateFile.name}`);
         els.confCollapsedSummary.textContent = parts.join("  •  ");
 
@@ -1947,9 +3427,12 @@
         els.confInstitution.value = c.institution;
         els.confDate.value = c.date;
         els.confPresenter.value = c.presenter;
+        els.confHeaderText.value = c.header_text;
+        els.confFooterText.value = c.footer_text;
         els.confIncludeTitleSlide.checked = !!c.include_title_slide;
         applyThemeCSS(c.theme);
         renderThemePicker();
+        renderLayoutModePicker();
         renderConferenceSummaries();
         updateConferenceCollapseUI();
       }
@@ -1964,14 +3447,14 @@
 
       function renderDeckStats() {
         const titleSlides = state.conference.include_title_slide ? 1 : 0;
-        let photoSlides = 0;
+        const layoutMode = state.conference.layout_mode;
+        let caseSlides = 0;
         let totalPhotos = 0;
         state.cases.forEach((c) => {
-          const n = c.photos.length;
-          totalPhotos += n;
-          photoSlides += Math.ceil(n / 4);
+          totalPhotos += (c.photos || []).length;
+          caseSlides += getCaseSlideCount(c, layoutMode);
         });
-        const totalSlides = titleSlides + state.cases.length + photoSlides;
+        const totalSlides = titleSlides + caseSlides;
         els.deckSlideTotal.textContent = `Est. ${totalSlides} ${totalSlides === 1 ? "slide" : "slides"} total`;
         els.deckPhotoTotal.textContent = `${totalPhotos} ${totalPhotos === 1 ? "photo" : "photos"}`;
       }
@@ -2138,6 +3621,7 @@
         els.photoGrid.innerHTML = "";
 
         photos.forEach((photo, idx) => {
+          if (!Array.isArray(photo.annotations)) photo.annotations = [];
           const card = document.createElement("div");
           card.className = "photo-card";
 
@@ -2149,6 +3633,13 @@
           img.className = `photo-preview-img ${photo.fit_mode === "cover" ? "fit-cover" : "fit-contain"}`;
           img.src = photo.image_data_url;
           img.alt = photo.caption || photo.filename || `Photomicrograph ${idx + 1}`;
+
+          const svgHolder = document.createElement("div");
+          svgHolder.innerHTML = '<svg class="photo-anno-svg" viewBox="0 0 1000 750"></svg>';
+          const annoSvg = svgHolder.firstElementChild;
+
+          const syncOverlay = () => syncPhotoOverlay(img, annoSvg, photo.annotations, photo.fit_mode);
+          img.addEventListener("load", syncOverlay);
 
           const badge = document.createElement("div");
           const badgeText = formatPhotoBadge(photo.stain, photo.magnification);
@@ -2164,6 +3655,7 @@
           fitTag.textContent = photo.fit_mode === "cover" ? "Fill Frame" : "Full Field";
 
           wrap.appendChild(img);
+          wrap.appendChild(annoSvg);
           wrap.appendChild(badge);
           wrap.appendChild(idxPill);
           wrap.appendChild(fitTag);
@@ -2280,13 +3772,9 @@
           metaRow.appendChild(stainInput);
           metaRow.appendChild(magSelect);
 
-          // Fit mode segmented toggle
+          // Fit mode segmented toggle + Annotate button
           const fitRow = document.createElement("div");
-          fitRow.className = "fit-row";
-
-          const fitLabel = document.createElement("span");
-          fitLabel.className = "fit-label";
-          fitLabel.textContent = "Image Fit";
+          fitRow.className = "photo-controls-footer";
 
           const seg = document.createElement("div");
           seg.className = "segmented";
@@ -2317,6 +3805,7 @@
             btnContain.setAttribute("aria-pressed", !isCover ? "true" : "false");
             btnCover.setAttribute("aria-pressed", isCover ? "true" : "false");
             fitTag.textContent = isCover ? "Fill Frame" : "Full Field";
+            syncOverlay();
           }
 
           btnContain.addEventListener("click", () => setFitMode("contain"));
@@ -2324,8 +3813,19 @@
 
           seg.appendChild(btnContain);
           seg.appendChild(btnCover);
-          fitRow.appendChild(fitLabel);
+
+          const annoCount = photo.annotations.length;
+          const btnAnnotate = document.createElement("button");
+          btnAnnotate.type = "button";
+          btnAnnotate.className = "btn-annotate" + (annoCount > 0 ? " has-annotations" : "");
+          btnAnnotate.title = "Draw arrows, circles, or text callouts on this photomicrograph";
+          btnAnnotate.innerHTML =
+            `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>` +
+            (annoCount > 0 ? `Annotate <span class="anno-count-badge">${annoCount}</span>` : `Annotate`);
+          btnAnnotate.addEventListener("click", () => openAnnotationModal(idx));
+
           fitRow.appendChild(seg);
+          fitRow.appendChild(btnAnnotate);
 
           // Optional caption
           const captionInput = document.createElement("input");
@@ -2347,6 +3847,10 @@
           card.appendChild(wrap);
           card.appendChild(body);
           els.photoGrid.appendChild(card);
+
+          if (img.complete && img.naturalWidth > 0) {
+            window.requestAnimationFrame(syncOverlay);
+          }
         });
 
         renderDeckStats();
@@ -2391,7 +3895,11 @@
         const copy = JSON.parse(JSON.stringify(src));
         copy.id = generateId("case");
         copy.case_label = src.case_label ? `${src.case_label} (Copy)` : `Case ${state.cases.length + 1}`;
-        copy.photos = (copy.photos || []).map((p) => ({ ...p, id: generateId("photo") }));
+        copy.photos = (copy.photos || []).map((p) => ({
+          ...p,
+          id: generateId("photo"),
+          annotations: (p.annotations || []).map((a) => ({ ...a, id: generateId("anno") }))
+        }));
         state.cases.splice(idx + 1, 0, copy);
         state.activeCaseIndex = idx + 1;
         renderSidebarCases();
@@ -2494,7 +4002,8 @@
               stain: "",
               magnification: "",
               caption: "",
-              fit_mode: "contain"
+              fit_mode: "contain",
+              annotations: []
             });
             addedCount++;
             if (isTiff) tiffCount++;
@@ -2519,6 +4028,783 @@
             showToast(addedCount === 1 ? "Photomicrograph added" : `${addedCount} photomicrographs added`, "success");
           }
         }
+      }
+
+      /* -------------------------------------------------------------------
+       * Phase 2 Module 1: Local Photomicrograph Annotation Canvas Modal
+       * ------------------------------------------------------------------- */
+      function renderAnnoColorSwatches() {
+        els.annoColorSwatches.innerHTML = "";
+        ANNO_COLORS.forEach((c) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "anno-swatch" + (state.anno.color === c.hex ? " active" : "");
+          btn.style.background = c.hex;
+          btn.title = c.name;
+          btn.setAttribute("aria-label", `Color ${c.name}`);
+          btn.setAttribute("aria-pressed", state.anno.color === c.hex ? "true" : "false");
+          btn.addEventListener("click", () => {
+            state.anno.color = c.hex;
+            renderAnnoColorSwatches();
+          });
+          els.annoColorSwatches.appendChild(btn);
+        });
+      }
+
+      function updateAnnoToolbarUI() {
+        document.querySelectorAll("[data-anno-tool]").forEach((btn) => {
+          const active = btn.dataset.annoTool === state.anno.tool;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        document.querySelectorAll("[data-anno-stroke]").forEach((btn) => {
+          const active = Number(btn.dataset.annoStroke) === state.anno.strokeWidth;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        if (state.anno.tool === "text") {
+          els.annoLabelInput.placeholder = "Type callout text here, then click on image…";
+          els.annoHintText.textContent = "Type your text callout in the toolbar above, then click on the photomicrograph to place it.";
+        } else if (state.anno.tool === "circle") {
+          els.annoLabelInput.placeholder = "Optional label for next circle/region…";
+          els.annoHintText.textContent = "Click and drag on the photomicrograph to outline a region of interest.";
+        } else {
+          els.annoLabelInput.placeholder = "Optional label for next arrow…";
+          els.annoHintText.textContent = "Click and drag from tail to tip to draw an arrow.";
+        }
+        const n = state.anno.draft.length;
+        els.annoCountPill.textContent = `${n} ${n === 1 ? "annotation" : "annotations"}`;
+        els.btnAnnoUndo.disabled = n === 0;
+        els.btnAnnoClear.disabled = n === 0;
+      }
+
+      function sizeAndDrawAnnoCanvas() {
+        const img = state.anno.img;
+        const canvas = els.annoCanvas;
+        if (!img || !img.naturalWidth || !img.naturalHeight) return;
+
+        const stageRect = els.annoStage.getBoundingClientRect();
+        const maxW = Math.max(320, stageRect.width - 28);
+        const maxH = Math.max(240, stageRect.height - 28);
+        const ratio = img.naturalWidth / img.naturalHeight;
+
+        let dispW = maxW;
+        let dispH = dispW / ratio;
+        if (dispH > maxH) {
+          dispH = maxH;
+          dispW = dispH * ratio;
+        }
+        dispW = Math.max(120, Math.round(dispW));
+        dispH = Math.max(120, Math.round(dispH));
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.style.width = `${dispW}px`;
+        canvas.style.height = `${dispH}px`;
+        canvas.width = Math.round(dispW * dpr);
+        canvas.height = Math.round(dispH * dpr);
+
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawAnnoScene(ctx, dispW, dispH);
+      }
+
+      function drawSingleCanvasAnnotation(ctx, a, w, h, isPreview) {
+        const x1 = a.x1 * w;
+        const y1 = a.y1 * h;
+        const x2 = a.x2 * w;
+        const y2 = a.y2 * h;
+        const color = a.color || "#FACC15";
+        const sw = Number(a.stroke_width) || 3;
+        const fontSize = Math.max(13, Math.round(Math.min(w, h) * 0.032));
+        const label = (a.text || "").trim();
+
+        ctx.save();
+        if (isPreview) ctx.globalAlpha = 0.85;
+
+        if (a.type === "arrow") {
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const len = Math.hypot(dx, dy);
+          const headLen = Math.max(12, sw * 4.2);
+          const angle = Math.atan2(dy, dx);
+          const shaftEndX = len > headLen ? x2 - headLen * 0.65 * Math.cos(angle) : x2;
+          const shaftEndY = len > headLen ? y2 - headLen * 0.65 * Math.sin(angle) : y2;
+
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(shaftEndX, shaftEndY);
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+          ctx.lineWidth = sw + 2.5;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(shaftEndX, shaftEndY);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = sw;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+          ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.45)";
+          ctx.stroke();
+
+          if (label) {
+            drawCanvasLabelPill(ctx, label, x1, y1 - 8, color, fontSize, w, h, "tail");
+          }
+        } else if (a.type === "circle") {
+          const cx = (x1 + x2) / 2;
+          const cy = (y1 + y2) / 2;
+          const rx = Math.max(4, Math.abs(x2 - x1) / 2);
+          const ry = Math.max(4, Math.abs(y2 - y1) / 2);
+
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.5)";
+          ctx.lineWidth = sw + 2.5;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = sw;
+          ctx.stroke();
+
+          if (label) {
+            drawCanvasLabelPill(ctx, label, cx, Math.min(y1, y2) - 8, color, fontSize, w, h, "center-top");
+          }
+        } else if (a.type === "text" && label) {
+          drawCanvasLabelPill(ctx, label, x1, y1, color, fontSize, w, h, "callout");
+        }
+
+        ctx.restore();
+      }
+
+      function drawCanvasLabelPill(ctx, text, anchorX, anchorY, color, fontSize, w, h, mode) {
+        ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        const metrics = ctx.measureText(text);
+        const padX = 8;
+        const pillW = Math.ceil(metrics.width + padX * 2);
+        const pillH = Math.ceil(fontSize * 1.48);
+
+        let rx = anchorX;
+        let ry = anchorY - pillH;
+        if (mode === "center-top") {
+          rx = anchorX - pillW / 2;
+          ry = anchorY - pillH;
+        } else if (mode === "callout") {
+          rx = anchorX;
+          ry = anchorY - pillH / 2;
+        } else {
+          rx = anchorX - pillW * 0.2;
+          ry = anchorY - pillH;
+        }
+        rx = Math.max(4, Math.min(w - pillW - 4, rx));
+        ry = Math.max(4, Math.min(h - pillH - 4, ry));
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.84)";
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") {
+          ctx.roundRect(rx, ry, pillW, pillH, 5);
+        } else {
+          ctx.rect(rx, ry, pillW, pillH);
+        }
+        ctx.fill();
+
+        if (mode === "callout") {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = color;
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, rx + padX, ry + pillH / 2 + 0.5);
+      }
+
+      function drawAnnoScene(ctx, w, h) {
+        ctx.clearRect(0, 0, w, h);
+        if (state.anno.img) {
+          ctx.drawImage(state.anno.img, 0, 0, w, h);
+        }
+        state.anno.draft.forEach((a) => drawSingleCanvasAnnotation(ctx, a, w, h, false));
+
+        if (state.anno.isDrawing && (state.anno.tool === "arrow" || state.anno.tool === "circle")) {
+          drawSingleCanvasAnnotation(
+            ctx,
+            {
+              type: state.anno.tool,
+              x1: state.anno.startX,
+              y1: state.anno.startY,
+              x2: state.anno.currX,
+              y2: state.anno.currY,
+              text: els.annoLabelInput.value.trim(),
+              color: state.anno.color,
+              stroke_width: state.anno.strokeWidth
+            },
+            w,
+            h,
+            true
+          );
+        }
+      }
+
+      function getCanvasNormalizedCoords(evt) {
+        const rect = els.annoCanvas.getBoundingClientRect();
+        const x = rect.width > 0 ? (evt.clientX - rect.left) / rect.width : 0;
+        const y = rect.height > 0 ? (evt.clientY - rect.top) / rect.height : 0;
+        return { x: clamp01(x), y: clamp01(y) };
+      }
+
+      function openAnnotationModal(photoIndex) {
+        const c = getActiveCase();
+        const photo = c.photos[photoIndex];
+        if (!photo) return;
+
+        state.anno.open = true;
+        state.anno.photoIndex = photoIndex;
+        state.anno.draft = JSON.parse(JSON.stringify(photo.annotations || []));
+        state.anno.isDrawing = false;
+        els.annoLabelInput.value = "";
+
+        const badgeText = formatPhotoBadge(photo.stain, photo.magnification) || photo.filename || `Photo #${photoIndex + 1}`;
+        els.annoPhotoBadge.textContent = badgeText;
+
+        renderAnnoColorSwatches();
+        updateAnnoToolbarUI();
+        els.annoModal.hidden = false;
+
+        const img = new Image();
+        img.onload = () => {
+          state.anno.img = img;
+          sizeAndDrawAnnoCanvas();
+        };
+        img.src = photo.image_data_url;
+      }
+
+      function closeAnnotationModal() {
+        state.anno.open = false;
+        state.anno.isDrawing = false;
+        state.anno.photoIndex = -1;
+        state.anno.img = null;
+        els.annoModal.hidden = true;
+      }
+
+      function saveAnnotations() {
+        const c = getActiveCase();
+        const photo = c.photos[state.anno.photoIndex];
+        if (!photo) {
+          closeAnnotationModal();
+          return;
+        }
+        photo.annotations = state.anno.draft.map(normalizeAnnotation);
+        const count = photo.annotations.length;
+        closeAnnotationModal();
+        renderPhotos();
+        showToast(
+          count > 0 ? `Saved ${count} ${count === 1 ? "annotation" : "annotations"}` : "Annotations cleared",
+          "success"
+        );
+      }
+
+      function undoAnnotation() {
+        if (!state.anno.draft.length) return;
+        state.anno.draft.pop();
+        updateAnnoToolbarUI();
+        sizeAndDrawAnnoCanvas();
+      }
+
+      function clearAllAnnotations() {
+        if (!state.anno.draft.length) return;
+        state.anno.draft = [];
+        updateAnnoToolbarUI();
+        sizeAndDrawAnnoCanvas();
+      }
+
+      /* -------------------------------------------------------------------
+       * Phase 2 Module 2: Weekly Schedule Import (.xlsx / .docx)
+       * ------------------------------------------------------------------- */
+      async function handleScheduleFile(file) {
+        if (!file || state.isImporting) return;
+        const lower = (file.name || "").toLowerCase();
+        if (!lower.endsWith(".xlsx") && !lower.endsWith(".docx")) {
+          showToast("Please select a valid Excel (.xlsx) or Word (.docx) schedule file.", "warning");
+          return;
+        }
+
+        state.isImporting = true;
+        els.btnImportSchedule.disabled = true;
+        els.importScheduleBtnLabel.textContent = "Importing…";
+
+        try {
+          const fd = new FormData();
+          fd.append("file", file);
+          const resp = await fetch("/api/import-schedule", {
+            method: "POST",
+            body: fd
+          });
+          if (!resp.ok) {
+            let errMsg = `HTTP ${resp.status}`;
+            try {
+              const errJson = await resp.json();
+              errMsg = errJson.detail || errJson.error || errJson.message || errMsg;
+            } catch (_) {}
+            throw new Error(errMsg);
+          }
+          const data = await resp.json();
+          const importedCases = Array.isArray(data.cases) ? data.cases : [];
+          if (!importedCases.length) {
+            showToast("No cases were detected in that schedule file.", "warning", 4500);
+            return;
+          }
+          openImportModal({
+            filename: file.name,
+            cases: importedCases,
+            imported_count: typeof data.imported_count === "number" ? data.imported_count : importedCases.length,
+            warnings: Array.isArray(data.warnings) ? data.warnings : [],
+            source_format: data.source_format || (lower.endsWith(".docx") ? "docx" : "xlsx")
+          });
+        } catch (err) {
+          showToast(`Schedule import failed: ${err.message}`, "error", 5000);
+        } finally {
+          state.isImporting = false;
+          els.btnImportSchedule.disabled = false;
+          els.importScheduleBtnLabel.textContent = "Import Schedule (.xlsx/.docx)";
+        }
+      }
+
+      function openImportModal(payload) {
+        state.pendingImport = payload;
+        const count = payload.imported_count || payload.cases.length;
+        const fmt = String(payload.source_format || "xlsx").toUpperCase();
+
+        els.importFormatPill.textContent = `.${fmt}`;
+        els.importSummaryBanner.textContent = `Detected ${count} ${count === 1 ? "case" : "cases"} from "${payload.filename}". Choose how to add them below.`;
+
+        if (payload.warnings && payload.warnings.length) {
+          els.importWarningsBox.hidden = false;
+          els.importWarningsList.innerHTML = "";
+          payload.warnings.forEach((w) => {
+            const li = document.createElement("li");
+            li.textContent = w;
+            els.importWarningsList.appendChild(li);
+          });
+        } else {
+          els.importWarningsBox.hidden = true;
+          els.importWarningsList.innerHTML = "";
+        }
+
+        els.importPreviewList.innerHTML = "";
+        payload.cases.forEach((rawCase, i) => {
+          const row = document.createElement("div");
+          row.className = "import-preview-row";
+
+          const head = document.createElement("div");
+          head.className = "import-preview-head";
+          const labelSpan = document.createElement("span");
+          labelSpan.textContent = (rawCase.case_label || "").trim() || `Case ${i + 1}`;
+          const dxSpan = document.createElement("span");
+          dxSpan.style.fontWeight = "500";
+          dxSpan.style.fontSize = "12px";
+          dxSpan.style.color = "var(--accent)";
+          dxSpan.textContent = (rawCase.ptnm_stage || rawCase.primary_diagnosis || "").trim();
+          head.appendChild(labelSpan);
+          if (dxSpan.textContent) head.appendChild(dxSpan);
+
+          const sub = document.createElement("div");
+          sub.className = "import-preview-sub";
+          const subParts = [rawCase.specimen, rawCase.primary_diagnosis, rawCase.clinical_context]
+            .map((s) => (s || "").trim())
+            .filter(Boolean);
+          sub.textContent = subParts.join("  •  ") || "No specimen details detected";
+
+          row.appendChild(head);
+          row.appendChild(sub);
+          els.importPreviewList.appendChild(row);
+        });
+
+        els.importModal.hidden = false;
+      }
+
+      function closeImportModal() {
+        state.pendingImport = null;
+        els.importModal.hidden = true;
+      }
+
+      function applyPendingImport(mode) {
+        if (!state.pendingImport) return;
+        const rawCases = state.pendingImport.cases || [];
+        if (!rawCases.length) {
+          closeImportModal();
+          return;
+        }
+
+        if (mode === "replace") {
+          state.cases = rawCases.map((rc, idx) => normalizeCase(rc, idx));
+          state.activeCaseIndex = 0;
+        } else {
+          const startIdx = state.cases.length;
+          const appended = rawCases.map((rc, idx) => normalizeCase(rc, startIdx + idx));
+          state.cases = state.cases.concat(appended);
+          state.activeCaseIndex = startIdx;
+        }
+
+        const n = rawCases.length;
+        closeImportModal();
+        renderAll();
+        showToast(
+          mode === "replace"
+            ? `Replaced deck with ${n} imported ${n === 1 ? "case" : "cases"}`
+            : `Appended ${n} imported ${n === 1 ? "case" : "cases"}`,
+          "success"
+        );
+      }
+
+      /* -------------------------------------------------------------------
+       * Phase 2 Module 3: Dark-Theater 16:9 Live Slide Preview Modal
+       * ------------------------------------------------------------------- */
+      function buildVirtualSlides() {
+        const slides = [];
+        const conf = state.conference;
+
+        if (conf.include_title_slide) {
+          slides.push({ kind: "title", label: "Title Slide" });
+        }
+
+        state.cases.forEach((caseItem, ci) => {
+          const photos = caseItem.photos || [];
+          const title = (caseItem.case_label || "").trim() || `Case ${ci + 1}`;
+
+          if (conf.layout_mode === "combined" && photos.length >= 1) {
+            slides.push({
+              kind: "combined",
+              caseItem,
+              caseIndex: ci,
+              photos: photos.slice(0, 2),
+              totalPhotos: photos.length,
+              label: `${title} — Combined`
+            });
+            if (photos.length > 2) {
+              const rest = photos.slice(2);
+              for (let offset = 0; offset < rest.length; offset += 4) {
+                const chunk = rest.slice(offset, offset + 4);
+                const startNum = 3 + offset;
+                const endNum = startNum + chunk.length - 1;
+                slides.push({
+                  kind: "photos",
+                  caseItem,
+                  caseIndex: ci,
+                  photos: chunk,
+                  startNum,
+                  endNum,
+                  totalPhotos: photos.length,
+                  label: `${title} — Photos ${startNum}–${endNum}`
+                });
+              }
+            }
+          } else {
+            slides.push({
+              kind: "summary",
+              caseItem,
+              caseIndex: ci,
+              label: `${title} — Summary`
+            });
+            for (let offset = 0; offset < photos.length; offset += 4) {
+              const chunk = photos.slice(offset, offset + 4);
+              const startNum = offset + 1;
+              const endNum = offset + chunk.length;
+              slides.push({
+                kind: "photos",
+                caseItem,
+                caseIndex: ci,
+                photos: chunk,
+                startNum,
+                endNum,
+                totalPhotos: photos.length,
+                label: photos.length > 4 ? `${title} — Photos ${startNum}–${endNum}` : `${title} — Photos`
+              });
+            }
+          }
+        });
+
+        return slides;
+      }
+
+      function getPopulatedPathologyRows(c) {
+        const rows = [
+          ["Primary Diagnosis", c.primary_diagnosis],
+          ["Nottingham Grade", c.nottingham_grade],
+          ["Tumor Size", c.tumor_size],
+          ["DCIS", c.dcis],
+          ["LVI", c.lvi],
+          ["Margins", c.margins],
+          ["Lymph Nodes", c.lymph_nodes],
+          ["pTNM Stage", c.ptnm_stage],
+          ["Prior Biopsy / Tx", c.prior_biopsy_tx]
+        ];
+        return rows.filter(([, v]) => (v || "").trim().length > 0);
+      }
+
+      function getPopulatedBiomarkers(c) {
+        const b = c.biomarkers || {};
+        const items = [
+          ["ER", b.er],
+          ["PR", b.pr],
+          ["HER2 (IHC / ISH)", b.her2],
+          ["Ki-67", b.ki67],
+          ["Additional IHC", b.additional_ihc]
+        ];
+        return items.filter(([, v]) => (v || "").trim().length > 0);
+      }
+
+      function buildSlidePhotoCellHtml(photo, indexInSlide) {
+        const badgeText = formatPhotoBadge(photo.stain, photo.magnification);
+        const fitClass = photo.fit_mode === "cover" ? "fit-cover" : "fit-contain";
+        const caption = (photo.caption || "").trim();
+        return `
+          <div class="slide-photo-cell" data-preview-photo-idx="${indexInSlide}">
+            <div class="slide-photo-stage">
+              <img class="slide-photo-img ${fitClass}" src="${escapeHtml(photo.image_data_url)}" alt="${escapeHtml(caption || photo.filename || "Photomicrograph")}">
+              <svg class="photo-anno-svg" viewBox="0 0 1000 750"></svg>
+              ${badgeText ? `<div class="slide-photo-pill">${escapeHtml(badgeText)}</div>` : ""}
+            </div>
+            ${caption ? `<div class="slide-photo-caption" title="${escapeHtml(caption)}">${escapeHtml(caption)}</div>` : ""}
+          </div>
+        `;
+      }
+
+      function renderPreviewSlide() {
+        const slides = state.preview.slides;
+        if (!slides.length) return;
+        const idx = Math.max(0, Math.min(slides.length - 1, state.preview.index));
+        state.preview.index = idx;
+        const slide = slides[idx];
+        const conf = state.conference;
+        const themeObj = THEMES.find((t) => t.id === conf.theme) || THEMES[0];
+        const pal = themeObj.slide;
+
+        els.previewThemePill.textContent = themeObj.name;
+        els.previewLayoutPill.textContent = conf.layout_mode === "combined" ? "1 Combined Slide / Case" : "2 Slides / Case";
+        els.previewCounter.textContent = `Slide ${idx + 1} of ${slides.length}  •  ${slide.label}`;
+        els.btnPreviewPrev.disabled = idx === 0;
+        els.btnPreviewNext.disabled = idx === slides.length - 1;
+
+        const frame = els.previewSlideFrame;
+        frame.style.setProperty("--s-primary", pal.primary);
+        frame.style.setProperty("--s-accent", pal.accent);
+        frame.style.setProperty("--s-surface", pal.surface);
+        frame.style.setProperty("--s-border", pal.border);
+        frame.style.setProperty("--s-text", pal.text);
+        frame.style.setProperty("--s-muted", pal.muted);
+        frame.style.setProperty("--s-badge", pal.badge);
+
+        const headerSlot = (conf.header_text || "").trim();
+        const footerSlot = (conf.footer_text || "").trim();
+        const customHeaderHtml = headerSlot
+          ? `<div class="slide-custom-header"><span>${escapeHtml(headerSlot)}</span><span>${escapeHtml(conf.date || "")}</span></div>`
+          : "";
+        const footerLeft = footerSlot || conf.institution || conf.title || "TumorBoard Mate";
+        const footerHtml = `<div class="slide-footer-bar"><span>${escapeHtml(footerLeft)}</span><span>Slide ${idx + 1} / ${slides.length}</span></div>`;
+
+        let renderedPhotos = [];
+
+        if (slide.kind === "title") {
+          const totalCases = state.cases.length;
+          frame.innerHTML = `
+            <div class="slide-inner">
+              <div class="slide-title-layout">
+                <div class="slide-title-accent-bar"></div>
+                <div class="slide-title-topband"></div>
+                ${headerSlot ? `<div class="slide-custom-header" style="padding-left: 8%;"><span>${escapeHtml(headerSlot)}</span><span></span></div>` : ""}
+                <div class="slide-title-body">
+                  <div class="slide-title-kicker">Breast Pathology Case Conference</div>
+                  <h1 class="slide-title-main">${escapeHtml(conf.title.trim() || "Multidisciplinary Breast Tumor Board")}</h1>
+                  ${conf.institution.trim() ? `<div class="slide-title-inst">${escapeHtml(conf.institution.trim())}</div>` : ""}
+                  <div class="slide-title-rule"></div>
+                  <div class="slide-title-meta">
+                    ${conf.presenter.trim() ? `<span><strong>Presenter:</strong> ${escapeHtml(conf.presenter.trim())}</span>` : ""}
+                    ${conf.date ? `<span><strong>Date:</strong> ${escapeHtml(conf.date)}</span>` : ""}
+                    <span><strong>Cases:</strong> ${totalCases} ${totalCases === 1 ? "case" : "cases"}</span>
+                  </div>
+                </div>
+                ${footerSlot ? `<div class="slide-footer-bar" style="padding-left: 8%;"><span>${escapeHtml(footerSlot)}</span><span>1 / ${slides.length}</span></div>` : ""}
+              </div>
+            </div>
+          `;
+        } else if (slide.kind === "summary") {
+          const c = slide.caseItem;
+          const title = (c.case_label || "").trim() || `Case ${slide.caseIndex + 1}`;
+          const rows = getPopulatedPathologyRows(c);
+          const bios = getPopulatedBiomarkers(c);
+          const tableHtml = rows.length
+            ? `<table class="slide-path-table"><tbody>${rows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join("")}</tbody></table>`
+            : `<div style="color: var(--s-muted); font-style: italic; font-size: 1.1cqw;">No structured pathology fields entered yet.</div>`;
+          const bioHtml = bios.length
+            ? `<div class="slide-bio-list">${bios.map(([k, v]) => `<div class="slide-bio-card"><div class="slide-bio-key">${escapeHtml(k)}</div><div class="slide-bio-val">${escapeHtml(v)}</div></div>`).join("")}</div>`
+            : `<div style="color: var(--s-muted); font-style: italic; font-size: 1.1cqw;">No biomarkers entered.</div>`;
+
+          frame.innerHTML = `
+            <div class="slide-inner">
+              ${customHeaderHtml}
+              <div class="slide-header-bar">
+                <div class="slide-header-title">${escapeHtml(title)}</div>
+                <div class="slide-header-sub">${escapeHtml(c.specimen || "")}</div>
+              </div>
+              <div class="slide-body">
+                ${c.clinical_context.trim() ? `<div class="slide-context-banner"><span class="slide-context-label">Clinical Context:</span>${escapeHtml(c.clinical_context.trim())}</div>` : ""}
+                <div class="slide-summary-cols">
+                  <div class="slide-panel">
+                    <div class="slide-panel-title">Pathology Summary</div>
+                    ${tableHtml}
+                  </div>
+                  <div class="slide-panel">
+                    <div class="slide-panel-title">Biomarker Profile</div>
+                    ${bioHtml}
+                  </div>
+                </div>
+                ${c.key_takeaway.trim() ? `<div class="slide-takeaway"><strong>Key Takeaway:</strong>${escapeHtml(c.key_takeaway.trim())}</div>` : ""}
+              </div>
+              ${footerHtml}
+            </div>
+          `;
+        } else if (slide.kind === "combined") {
+          const c = slide.caseItem;
+          const title = (c.case_label || "").trim() || `Case ${slide.caseIndex + 1}`;
+          const rows = getPopulatedPathologyRows(c);
+          const bios = getPopulatedBiomarkers(c);
+          renderedPhotos = slide.photos || [];
+
+          const tableHtml = rows.length
+            ? `<table class="slide-path-table"><tbody>${rows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join("")}</tbody></table>`
+            : `<div style="color: var(--s-muted); font-style: italic; font-size: 1.0cqw;">No structured pathology fields entered yet.</div>`;
+
+          const bioHtml = bios.length
+            ? `<div class="slide-bio-pills">${bios.map(([k, v]) => `<span class="slide-bio-pill"><strong>${escapeHtml(k)}:</strong>${escapeHtml(v)}</span>`).join("")}</div>`
+            : "";
+
+          frame.innerHTML = `
+            <div class="slide-inner">
+              ${customHeaderHtml}
+              <div class="slide-header-bar">
+                <div class="slide-header-title">${escapeHtml(title)}</div>
+                <div class="slide-header-sub">${escapeHtml(c.specimen || "")}</div>
+              </div>
+              <div class="slide-body">
+                <div class="slide-combined-cols">
+                  <div class="slide-combined-left">
+                    ${c.clinical_context.trim() ? `<div class="slide-context-banner" style="font-size: 1.02cqw; padding: 0.5cqw 0.85cqw;"><span class="slide-context-label">Clinical:</span>${escapeHtml(c.clinical_context.trim())}</div>` : ""}
+                    <div class="slide-panel" style="flex: 1;">
+                      <div class="slide-panel-title">Pathology Summary</div>
+                      ${tableHtml}
+                    </div>
+                    ${bioHtml ? `<div class="slide-panel" style="flex-shrink: 0; padding: 0.7cqw 0.95cqw;"><div class="slide-panel-title" style="margin-bottom: 0.45cqw; padding-bottom: 0.35cqw;">Biomarkers</div>${bioHtml}</div>` : ""}
+                    ${c.key_takeaway.trim() ? `<div class="slide-takeaway" style="font-size: 1.0cqw; padding: 0.55cqw 0.9cqw;"><strong>Takeaway:</strong>${escapeHtml(c.key_takeaway.trim())}</div>` : ""}
+                  </div>
+                  <div class="slide-combined-photos">
+                    ${renderedPhotos.map((p, i) => buildSlidePhotoCellHtml(p, i)).join("")}
+                  </div>
+                </div>
+              </div>
+              ${footerHtml}
+            </div>
+          `;
+        } else if (slide.kind === "photos") {
+          const c = slide.caseItem;
+          const title = (c.case_label || "").trim() || `Case ${slide.caseIndex + 1}`;
+          renderedPhotos = slide.photos || [];
+          const countClass = `count-${Math.max(1, Math.min(4, renderedPhotos.length))}`;
+          const subRange = slide.totalPhotos > renderedPhotos.length
+            ? `Photos ${slide.startNum}–${slide.endNum} of ${slide.totalPhotos}`
+            : `${slide.totalPhotos} ${slide.totalPhotos === 1 ? "Photomicrograph" : "Photomicrographs"}`;
+
+          frame.innerHTML = `
+            <div class="slide-inner">
+              ${customHeaderHtml}
+              <div class="slide-header-bar">
+                <div class="slide-header-title">${escapeHtml(title)} — Photomicrographs</div>
+                <div class="slide-header-sub">${escapeHtml(subRange)}</div>
+              </div>
+              <div class="slide-body">
+                <div class="slide-photo-grid ${countClass}">
+                  ${renderedPhotos.map((p, i) => buildSlidePhotoCellHtml(p, i)).join("")}
+                </div>
+              </div>
+              ${footerHtml}
+            </div>
+          `;
+        }
+
+        // Sync SVG annotation overlays on any rendered preview photos
+        if (renderedPhotos.length) {
+          renderedPhotos.forEach((photo, i) => {
+            const cell = frame.querySelector(`[data-preview-photo-idx="${i}"]`);
+            if (!cell) return;
+            const img = cell.querySelector("img");
+            const svg = cell.querySelector("svg.photo-anno-svg");
+            const sync = () => syncPhotoOverlay(img, svg, photo.annotations, photo.fit_mode);
+            if (img) {
+              img.addEventListener("load", sync);
+              if (img.complete && img.naturalWidth > 0) {
+                window.requestAnimationFrame(sync);
+              }
+            }
+          });
+        }
+
+        renderPreviewStrip();
+      }
+
+      function renderPreviewStrip() {
+        els.previewSlideStrip.innerHTML = "";
+        state.preview.slides.forEach((s, i) => {
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "preview-pill" + (i === state.preview.index ? " active" : "");
+          pill.setAttribute("role", "tab");
+          pill.setAttribute("aria-selected", i === state.preview.index ? "true" : "false");
+          pill.textContent = `${i + 1}. ${s.label}`;
+          pill.addEventListener("click", () => {
+            state.preview.index = i;
+            renderPreviewSlide();
+          });
+          els.previewSlideStrip.appendChild(pill);
+        });
+        const activePill = els.previewSlideStrip.querySelector(".preview-pill.active");
+        if (activePill && typeof activePill.scrollIntoView === "function") {
+          activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+      }
+
+      function openPreviewModal() {
+        state.preview.slides = buildVirtualSlides();
+        if (!state.preview.slides.length) {
+          showToast("Add at least one case to preview slides.", "info");
+          return;
+        }
+        state.preview.index = 0;
+        state.preview.open = true;
+        els.previewModal.hidden = false;
+        renderPreviewSlide();
+      }
+
+      function closePreviewModal() {
+        state.preview.open = false;
+        els.previewModal.hidden = true;
+      }
+
+      function stepPreviewSlide(delta) {
+        if (!state.preview.open) return;
+        const next = state.preview.index + delta;
+        if (next < 0 || next >= state.preview.slides.length) return;
+        state.preview.index = next;
+        renderPreviewSlide();
       }
 
       /* -------------------------------------------------------------------
@@ -2555,7 +4841,10 @@
             date: state.conference.date,
             presenter: state.conference.presenter,
             theme: state.conference.theme,
-            include_title_slide: !!state.conference.include_title_slide
+            include_title_slide: !!state.conference.include_title_slide,
+            layout_mode: state.conference.layout_mode === "combined" ? "combined" : "two_slide",
+            header_text: state.conference.header_text || "",
+            footer_text: state.conference.footer_text || ""
           },
           cases: state.cases.map((c) => ({
             id: c.id,
@@ -2586,7 +4875,8 @@
               stain: p.stain,
               magnification: p.magnification,
               caption: p.caption,
-              fit_mode: p.fit_mode === "cover" ? "cover" : "contain"
+              fit_mode: p.fit_mode === "cover" ? "cover" : "contain",
+              annotations: Array.isArray(p.annotations) ? p.annotations.map(normalizeAnnotation) : []
             }))
           }))
         };
@@ -2630,6 +4920,7 @@
         if (state.isExporting) return;
         state.isExporting = true;
         els.btnExportPptx.disabled = true;
+        els.btnPreviewExportPptx.disabled = true;
         els.exportBtnLabel.textContent = "Exporting .pptx…";
 
         try {
@@ -2670,6 +4961,7 @@
         } finally {
           state.isExporting = false;
           els.btnExportPptx.disabled = false;
+          els.btnPreviewExportPptx.disabled = false;
           els.exportBtnLabel.textContent = "Export PowerPoint (.pptx)";
         }
       }
@@ -2720,9 +5012,25 @@
       els.confPresenter.addEventListener("input", () => {
         state.conference.presenter = els.confPresenter.value;
       });
+      els.confHeaderText.addEventListener("input", () => {
+        state.conference.header_text = els.confHeaderText.value;
+      });
+      els.confFooterText.addEventListener("input", () => {
+        state.conference.footer_text = els.confFooterText.value;
+      });
       els.confIncludeTitleSlide.addEventListener("change", () => {
         state.conference.include_title_slide = els.confIncludeTitleSlide.checked;
         renderDeckStats();
+      });
+
+      // Layout mode toggle
+      [els.btnLayoutTwoSlide, els.btnLayoutCombined].forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.conference.layout_mode = btn.dataset.layout === "combined" ? "combined" : "two_slide";
+          renderLayoutModePicker();
+          renderConferenceSummaries();
+          els.photoSlideIndicator.textContent = getPhotoSlideBreakdown(getActiveCase().photos.length);
+        });
       });
 
       // Template file picker
@@ -2789,6 +5097,12 @@
       // Topbar & Sidebar actions
       els.btnAddCase.addEventListener("click", addCase);
       els.btnLoadSamples.addEventListener("click", loadSampleCases);
+      els.btnImportSchedule.addEventListener("click", () => els.scheduleFileInput.click());
+      els.scheduleFileInput.addEventListener("change", () => {
+        const f = els.scheduleFileInput.files && els.scheduleFileInput.files[0];
+        if (f) handleScheduleFile(f);
+        els.scheduleFileInput.value = "";
+      });
       els.btnSaveSession.addEventListener("click", saveSessionJson);
       els.btnLoadSession.addEventListener("click", () => els.sessionFileInput.click());
       els.sessionFileInput.addEventListener("change", () => {
@@ -2796,7 +5110,155 @@
         if (f) loadSessionJsonFile(f);
         els.sessionFileInput.value = "";
       });
+      els.btnPreviewSlides.addEventListener("click", openPreviewModal);
       els.btnExportPptx.addEventListener("click", exportPowerPoint);
+
+      // Annotation Modal events
+      document.querySelectorAll("[data-anno-tool]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.anno.tool = btn.dataset.annoTool;
+          updateAnnoToolbarUI();
+          if (state.anno.tool === "text") {
+            els.annoLabelInput.focus();
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-anno-stroke]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.anno.strokeWidth = Number(btn.dataset.annoStroke) || 3;
+          updateAnnoToolbarUI();
+        });
+      });
+
+      els.btnAnnoUndo.addEventListener("click", undoAnnotation);
+      els.btnAnnoClear.addEventListener("click", clearAllAnnotations);
+      els.btnAnnoClose.addEventListener("click", closeAnnotationModal);
+      els.btnAnnoCancel.addEventListener("click", closeAnnotationModal);
+      els.btnAnnoSave.addEventListener("click", saveAnnotations);
+
+      els.annoCanvas.addEventListener("pointerdown", (e) => {
+        if (!state.anno.open || !state.anno.img) return;
+        const pt = getCanvasNormalizedCoords(e);
+
+        if (state.anno.tool === "text") {
+          const text = els.annoLabelInput.value.trim();
+          if (!text) {
+            showToast("Enter callout text in the toolbar input first, then click the image.", "warning", 2800);
+            els.annoLabelInput.focus();
+            return;
+          }
+          state.anno.draft.push({
+            id: generateId("anno"),
+            type: "text",
+            x1: pt.x,
+            y1: pt.y,
+            x2: pt.x,
+            y2: pt.y,
+            text,
+            color: state.anno.color,
+            stroke_width: state.anno.strokeWidth
+          });
+          els.annoLabelInput.value = "";
+          updateAnnoToolbarUI();
+          sizeAndDrawAnnoCanvas();
+          return;
+        }
+
+        state.anno.isDrawing = true;
+        state.anno.startX = pt.x;
+        state.anno.startY = pt.y;
+        state.anno.currX = pt.x;
+        state.anno.currY = pt.y;
+        if (typeof els.annoCanvas.setPointerCapture === "function") {
+          els.annoCanvas.setPointerCapture(e.pointerId);
+        }
+        sizeAndDrawAnnoCanvas();
+      });
+
+      els.annoCanvas.addEventListener("pointermove", (e) => {
+        if (!state.anno.isDrawing) return;
+        const pt = getCanvasNormalizedCoords(e);
+        state.anno.currX = pt.x;
+        state.anno.currY = pt.y;
+        sizeAndDrawAnnoCanvas();
+      });
+
+      function finishAnnoDrag() {
+        if (!state.anno.isDrawing) return;
+        state.anno.isDrawing = false;
+        const dist = Math.hypot(state.anno.currX - state.anno.startX, state.anno.currY - state.anno.startY);
+        if (dist > 0.012) {
+          state.anno.draft.push({
+            id: generateId("anno"),
+            type: state.anno.tool,
+            x1: state.anno.startX,
+            y1: state.anno.startY,
+            x2: state.anno.currX,
+            y2: state.anno.currY,
+            text: els.annoLabelInput.value.trim(),
+            color: state.anno.color,
+            stroke_width: state.anno.strokeWidth
+          });
+          els.annoLabelInput.value = "";
+          updateAnnoToolbarUI();
+        }
+        sizeAndDrawAnnoCanvas();
+      }
+
+      els.annoCanvas.addEventListener("pointerup", finishAnnoDrag);
+      els.annoCanvas.addEventListener("pointercancel", () => {
+        state.anno.isDrawing = false;
+        sizeAndDrawAnnoCanvas();
+      });
+
+      // Import Modal events
+      els.btnImportClose.addEventListener("click", closeImportModal);
+      els.btnImportCancel.addEventListener("click", closeImportModal);
+      els.btnImportAppend.addEventListener("click", () => applyPendingImport("append"));
+      els.btnImportReplace.addEventListener("click", () => applyPendingImport("replace"));
+
+      // Preview Modal events
+      els.btnPreviewClose.addEventListener("click", closePreviewModal);
+      els.btnPreviewPrev.addEventListener("click", () => stepPreviewSlide(-1));
+      els.btnPreviewNext.addEventListener("click", () => stepPreviewSlide(1));
+      els.btnPreviewExportPptx.addEventListener("click", exportPowerPoint);
+
+      // Global keyboard shortcuts for modals
+      window.addEventListener("keydown", (e) => {
+        if (state.preview.open) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            closePreviewModal();
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            stepPreviewSlide(-1);
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            stepPreviewSlide(1);
+          }
+          return;
+        }
+        if (state.anno.open) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            closeAnnotationModal();
+          } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && document.activeElement !== els.annoLabelInput) {
+            e.preventDefault();
+            undoAnnotation();
+          }
+          return;
+        }
+        if (state.pendingImport && e.key === "Escape") {
+          e.preventDefault();
+          closeImportModal();
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (state.anno.open) sizeAndDrawAnnoCanvas();
+        if (state.preview.open) renderPreviewSlide();
+      });
 
       // Dropzone & photo file picker
       els.photoDropzone.addEventListener("click", () => els.photoFileInput.click());

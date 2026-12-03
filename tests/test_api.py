@@ -213,13 +213,84 @@ def test_generate_pptx_with_hospital_template():
     assert "CITY MEDICAL CENTER INTRO" in first_slide_text
 
 
+def test_generate_pptx_phase2_payload():
+    """POST /api/generate-pptx handles combined layout, header/footer slots, and annotations."""
+    sample_payload = client.get("/api/sample-cases").json()
+    sample_payload["conference"]["layout_mode"] = "combined"
+    sample_payload["conference"]["include_title_slide"] = False
+    sample_payload["conference"]["header_text"] = "CONFIDENTIAL — BREAST TUMOR BOARD"
+    sample_payload["conference"]["footer_text"] = "Dept of Pathology • Conference Use Only"
+
+    # Attach arrow, circle, and text annotations to the first case's first photo
+    sample_payload["cases"][0]["photos"][0]["annotations"] = [
+        {
+            "id": "a1",
+            "type": "arrow",
+            "x1": 0.2,
+            "y1": 0.2,
+            "x2": 0.55,
+            "y2": 0.5,
+            "text": "LVI",
+            "color": "#FACC15",
+            "stroke_width": 3.0,
+        },
+        {
+            "id": "a2",
+            "type": "circle",
+            "x1": 0.6,
+            "y1": 0.6,
+            "x2": 0.85,
+            "y2": 0.85,
+            "text": "DCIS",
+            "color": "#EF4444",
+            "stroke_width": 3.0,
+        },
+        {
+            "id": "a3",
+            "type": "text",
+            "x1": 0.1,
+            "y1": 0.85,
+            "x2": 0.1,
+            "y2": 0.85,
+            "text": "Mitotic figure",
+            "color": "#38BDF8",
+            "stroke_width": 2.5,
+        },
+    ]
+
+    resp = client.post(
+        "/api/generate-pptx",
+        data={"deck_json": json.dumps(sample_payload)},
+    )
+    assert resp.status_code == 200
+    assert resp.headers.get("content-type") == PPTX_CONTENT_TYPE
+
+    prs = Presentation(io.BytesIO(resp.content))
+    # Compute expected slides: 1 combined slide per case + ceil((n_photos - 2) / 4) spillover slides
+    expected_slides = sum(
+        1 + (max(0, len(c["photos"]) - 2) + 3) // 4
+        for c in sample_payload["cases"]
+    )
+    assert len(prs.slides) == expected_slides
+    assert sum(1 for slide in prs.slides if any(s.has_table for s in slide.shapes)) == len(
+        sample_payload["cases"]
+    )
+
+    for slide in prs.slides:
+        slide_text = "\n".join(
+            s.text_frame.text for s in slide.shapes if s.has_text_frame
+        )
+        assert "CONFIDENTIAL — BREAST TUMOR BOARD" in slide_text
+        assert "Dept of Pathology • Conference Use Only" in slide_text
+
+
 # ---------------------------------------------------------------------------
 # Offline Hygiene on static/index.html
 # ---------------------------------------------------------------------------
 
 
 def test_static_index_offline_hygiene():
-    """static/index.html contains zero external http:// or https:// URLs."""
+    """static/index.html contains zero external http:// or https:// URLs and has Phase 2 modals."""
     html_path = Path(STATIC_INDEX_PATH)
     assert html_path.is_file(), f"Missing frontend file at {html_path}"
     content = html_path.read_text(encoding="utf-8")
@@ -229,3 +300,8 @@ def test_static_index_offline_hygiene():
     # Exclude standard XML/SVG namespace if present
     external_urls = [u for u in urls if u.rstrip("/") != "http://www.w3.org/2000/svg"]
     assert external_urls == [], f"Found external URLs in static/index.html: {external_urls}"
+
+    # Verify Phase 2 modal IDs are present
+    for modal_id in ("annoModal", "previewModal", "importModal"):
+        assert f'id="{modal_id}"' in content, f"Missing Phase 2 modal id='{modal_id}' in static/index.html"
+

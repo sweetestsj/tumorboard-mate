@@ -21,6 +21,20 @@ class BiomarkerProfile(BaseModel):
     additional_ihc: str = ""
 
 
+class AnnotationItem(BaseModel):
+    """Single visual annotation overlaid on a photomicrograph (normalized 0..1 coordinates)."""
+
+    id: str = ""
+    type: Literal["arrow", "circle", "text"] = "arrow"
+    x1: float = 0.0
+    y1: float = 0.0
+    x2: float = 0.0
+    y2: float = 0.0
+    text: str = ""
+    color: str = "#FACC15"
+    stroke_width: float = 3.0
+
+
 class PhotomicrographItem(BaseModel):
     """Single photomicrograph image with stain, magnification, caption, and framing mode."""
 
@@ -31,6 +45,7 @@ class PhotomicrographItem(BaseModel):
     magnification: str = ""
     caption: str = ""
     fit_mode: Literal["contain", "cover"] = "contain"
+    annotations: list[AnnotationItem] = Field(default_factory=list)
 
 
 class CaseItem(BaseModel):
@@ -63,6 +78,9 @@ class ConferenceSettings(BaseModel):
     presenter: str = ""
     theme: str = "clinical_navy"
     include_title_slide: bool = True
+    layout_mode: Literal["two_slide", "combined"] = "two_slide"
+    header_text: str = ""
+    footer_text: str = ""
 
 
 class DeckRequest(BaseModel):

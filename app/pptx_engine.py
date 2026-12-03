@@ -140,9 +140,30 @@ def _add_header_bar(
     subtitle: str,
     slide_num: int,
     using_template: bool,
+    header_text: str = "",
 ) -> int:
-    """Render the slide top header bar and return the y-position below it (in EMUs)."""
+    """Render the slide top header bar (with optional micro-header) and return y below it (EMUs)."""
+    clean_header = (header_text or "").strip()
+
     if using_template:
+        # Optional subtle micro-header above the inset banner so title/slide# never overlap
+        if clean_header:
+            _add_textbox(
+                slide,
+                Inches(0.45),
+                Inches(0.06),
+                slide_w - Inches(0.90),
+                Inches(0.22),
+                clean_header,
+                font_size=8.5,
+                bold=False,
+                color=_rgb(theme.muted_rgb),
+                align=PP_ALIGN.LEFT,
+                valign=MSO_ANCHOR.MIDDLE,
+                margin_lr=0.0,
+                margin_tb=0.0,
+            )
+
         # Inset rounded banner so hospital master logos/margins stay intact
         margin_x = Inches(0.42)
         bar_top = Inches(0.32)
@@ -157,7 +178,7 @@ def _add_header_bar(
     else:
         bar_top = 0
         bar_w = slide_w
-        bar_h = Inches(0.76)
+        bar_h = Inches(0.84) if clean_header else Inches(0.76)
         bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, bar_top, bar_w, bar_h)
         content_left = Inches(0.45)
         num_right = slide_w - Inches(0.42)
@@ -175,7 +196,7 @@ def _add_header_bar(
         accent_bar.fill.solid()
         accent_bar.fill.fore_color.rgb = _rgb(theme.accent_rgb)
         _set_no_line(accent_bar)
-        bottom_y = bar_top + bar_h + accent_h + Inches(0.18)
+        bottom_y = bar_top + bar_h + accent_h + Inches(0.16 if clean_header else 0.18)
     else:
         bottom_y = bar_top + bar_h + Inches(0.16)
 
@@ -197,11 +218,33 @@ def _add_header_bar(
         margin_tb=0.0,
     )
 
-    # Header Title + optional Subtitle
     text_w = (num_right - num_w) - content_left - Inches(0.15)
-    tb = slide.shapes.add_textbox(
-        content_left, bar_top + Inches(0.06), text_w, bar_h - Inches(0.12)
-    )
+
+    # In standalone mode, place optional custom micro-header crisply at top of the header bar
+    if clean_header and not using_template:
+        _add_textbox(
+            slide,
+            content_left,
+            bar_top + Inches(0.04),
+            text_w,
+            Inches(0.20),
+            clean_header,
+            font_size=8.5,
+            bold=False,
+            color=LIGHT_TEXT_RGB,
+            align=PP_ALIGN.LEFT,
+            valign=MSO_ANCHOR.MIDDLE,
+            margin_lr=0.0,
+            margin_tb=0.0,
+        )
+        title_top = bar_top + Inches(0.24)
+        title_h = bar_h - Inches(0.28)
+    else:
+        title_top = bar_top + Inches(0.06)
+        title_h = bar_h - Inches(0.12)
+
+    # Header Title + optional Subtitle
+    tb = slide.shapes.add_textbox(content_left, title_top, text_w, title_h)
     tf = tb.text_frame
     tf.word_wrap = True
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -234,6 +277,38 @@ def _add_header_bar(
         run_sub.font.color.rgb = LIGHT_TEXT_RGB
 
     return int(bottom_y)
+
+
+def _add_footer_bar(
+    slide,
+    slide_w: int,
+    slide_h: int,
+    theme: ClinicalTheme,
+    footer_text: str,
+) -> None:
+    """Render an optional subtle bottom-left hospital/conference footer text box."""
+    clean_footer = (footer_text or "").strip()
+    if not clean_footer:
+        return
+
+    footer_h = Inches(0.28)
+    footer_top = slide_h - Inches(0.35)
+    footer_w = max(Inches(4.0), slide_w - Inches(2.2))
+    _add_textbox(
+        slide,
+        Inches(0.45),
+        footer_top,
+        footer_w,
+        footer_h,
+        clean_footer,
+        font_size=8.5,
+        bold=False,
+        color=_rgb(theme.muted_rgb),
+        align=PP_ALIGN.LEFT,
+        valign=MSO_ANCHOR.MIDDLE,
+        margin_lr=0.0,
+        margin_tb=0.0,
+    )
 
 
 def _add_title_slide(
@@ -404,6 +479,8 @@ def _add_case_summary_slide(
     theme: ClinicalTheme,
     slide_num: int,
     using_template: bool,
+    header_text: str = "",
+    footer_text: str = "",
 ) -> None:
     """Render the structured pathology summary and biomarker profile slide for a single case."""
     slide = prs.slides.add_slide(layout)
@@ -421,11 +498,13 @@ def _add_case_summary_slide(
         subtitle=case.specimen.strip(),
         slide_num=slide_num,
         using_template=using_template,
+        header_text=header_text,
     )
+    _add_footer_bar(slide, slide_w, slide_h, theme, footer_text)
 
     margin_x = Inches(0.45)
     content_w = slide_w - 2 * margin_x
-    bottom_margin = Inches(0.35)
+    bottom_margin = Inches(0.42 if (footer_text or "").strip() else 0.35)
 
     # Optional Clinical / Imaging Context strip
     if case.clinical_context.strip():
@@ -840,15 +919,8 @@ def _compute_photo_slots(
     ]
 
 
-def _add_photomicrograph_slides(
-    prs: Presentation,
-    layout,
-    case: CaseItem,
-    theme: ClinicalTheme,
-    start_slide_num: int,
-    using_template: bool,
-) -> int:
-    """Render 0, 1, or multiple photomicrograph slides (4 per slide) and return slides added."""
+def _extract_valid_photos(case: CaseItem) -> List[Tuple[PhotomicrographItem, bytes]]:
+    """Decode all valid photomicrograph data URLs on a case in memory."""
     valid_photos: List[Tuple[PhotomicrographItem, bytes]] = []
     for photo in case.photos:
         if not photo.image_data_url or not photo.image_data_url.strip():
@@ -858,16 +930,505 @@ def _add_photomicrograph_slides(
             valid_photos.append((photo, raw_bytes))
         except ValueError:
             continue
+    return valid_photos
 
+
+def _render_photo_into_slot(
+    slide,
+    photo: PhotomicrographItem,
+    raw_bytes: bytes,
+    sx: int,
+    sy: int,
+    sw: int,
+    sh: int,
+    theme: ClinicalTheme,
+    compact: bool = False,
+) -> None:
+    """Render a single photomicrograph with frame, baked annotations, stain pill, and caption."""
+    has_caption = bool(photo.caption.strip())
+    caption_h = int(Inches(0.32 if compact else 0.40)) if has_caption else 0
+    caption_gap = int(Inches(0.04 if compact else 0.06)) if has_caption else 0
+    frame_h = max(int(Inches(0.85)), sh - caption_h - caption_gap)
+
+    # Clean subtle frame backing (ensures Full Field 'contain' sits on crisp surface)
+    frame = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, sx, sy, sw, frame_h)
+    frame.fill.solid()
+    frame.fill.fore_color.rgb = _rgb(theme.card_bg_rgb)
+    frame.line.color.rgb = _rgb(theme.border_rgb)
+    frame.line.width = Pt(0.85)
+
+    # Inset slightly for 'contain' mode; edge-to-edge for 'cover' mode
+    pad = int(Inches(0.04 if compact else 0.05)) if photo.fit_mode == "contain" else int(Inches(0.01))
+    inner_x = sx + pad
+    inner_y = sy + pad
+    inner_w = max(int(Inches(0.4)), sw - 2 * pad)
+    inner_h = max(int(Inches(0.4)), frame_h - 2 * pad)
+
+    img_buf, ox, oy, draw_w, draw_h = prepare_image_for_slot(
+        raw_bytes,
+        inner_w,
+        inner_h,
+        fit_mode=photo.fit_mode,
+        annotations=photo.annotations,
+    )
+    slide.shapes.add_picture(
+        img_buf,
+        Emu(inner_x + ox),
+        Emu(inner_y + oy),
+        width=Emu(draw_w),
+        height=Emu(draw_h),
+    )
+
+    # Stain • Magnification pill badge overlay at top-left of image frame
+    badge_parts = [p for p in (photo.stain.strip(), photo.magnification.strip()) if p]
+    if badge_parts:
+        badge_text = " • ".join(badge_parts)
+        est_w_in = max(0.80, min(3.2, 0.30 + len(badge_text) * 0.084))
+        badge_w = min(int(Inches(est_w_in)), sw - int(Inches(0.20)))
+        badge_h = int(Inches(0.26 if compact else 0.30))
+        badge_x = sx + int(Inches(0.10))
+        badge_y = sy + int(Inches(0.10))
+
+        pill = slide.shapes.add_shape(
+            MSO_SHAPE.ROUNDED_RECTANGLE, badge_x, badge_y, badge_w, badge_h
+        )
+        pill.adjustments[0] = 0.45
+        pill.fill.solid()
+        pill.fill.fore_color.rgb = _rgb(theme.badge_bg_rgb)
+        pill.line.color.rgb = WHITE_RGB
+        pill.line.width = Pt(0.75)
+
+        ptf = pill.text_frame
+        ptf.word_wrap = False
+        ptf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        ptf.margin_left = Inches(0.07)
+        ptf.margin_right = Inches(0.07)
+        ptf.margin_top = 0
+        ptf.margin_bottom = 0
+        pp = ptf.paragraphs[0]
+        pp.alignment = PP_ALIGN.CENTER
+        prun = pp.add_run()
+        prun.text = badge_text
+        prun.font.name = FONT_FAMILY
+        prun.font.size = Pt(9 if compact else 10)
+        prun.font.bold = True
+        prun.font.color.rgb = WHITE_RGB
+
+    # Optional caption strip below image frame
+    if has_caption:
+        _add_textbox(
+            slide,
+            sx,
+            sy + frame_h + caption_gap,
+            sw,
+            caption_h,
+            photo.caption.strip(),
+            font_size=9 if compact else 10,
+            bold=False,
+            color=_rgb(theme.text_rgb),
+            align=PP_ALIGN.LEFT,
+            valign=MSO_ANCHOR.TOP,
+            margin_lr=0.03,
+            margin_tb=0.01,
+        )
+
+
+def _add_combined_case_slide(
+    prs: Presentation,
+    layout,
+    case: CaseItem,
+    slide_photos: List[Tuple[PhotomicrographItem, bytes]],
+    theme: ClinicalTheme,
+    slide_num: int,
+    using_template: bool,
+    header_text: str = "",
+    footer_text: str = "",
+) -> None:
+    """Render a 1-slide Combined Case layout: compact pathology + biomarkers left, 1–2 photos right."""
+    slide = prs.slides.add_slide(layout)
+    slide_w = int(prs.slide_width)
+    slide_h = int(prs.slide_height)
+
+    if not using_template:
+        _set_slide_bg(slide, _rgb(theme.soft_surface_rgb))
+
+    y_cursor = _add_header_bar(
+        slide,
+        slide_w,
+        theme,
+        title=case.case_label.strip() or "Case",
+        subtitle=case.specimen.strip(),
+        slide_num=slide_num,
+        using_template=using_template,
+        header_text=header_text,
+    )
+    _add_footer_bar(slide, slide_w, slide_h, theme, footer_text)
+
+    margin_x = int(Inches(0.45))
+    content_w = slide_w - 2 * margin_x
+    bottom_margin = int(Inches(0.42 if (footer_text or "").strip() else 0.32))
+
+    # Optional compact Clinical / Imaging Context strip across full width
+    if case.clinical_context.strip():
+        ctx_text = case.clinical_context.strip()
+        ctx_lines = _estimate_lines(ctx_text, 118)
+        ctx_h = int(Inches(min(0.72, max(0.44, 0.18 + ctx_lines * 0.18))))
+
+        ctx_card = slide.shapes.add_shape(
+            MSO_SHAPE.ROUNDED_RECTANGLE, margin_x, y_cursor, content_w, ctx_h
+        )
+        ctx_card.adjustments[0] = 0.08
+        ctx_card.fill.solid()
+        ctx_card.fill.fore_color.rgb = _rgb(theme.card_bg_rgb)
+        ctx_card.line.color.rgb = _rgb(theme.border_rgb)
+        ctx_card.line.width = Pt(0.75)
+
+        ctx_accent = slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE, margin_x, y_cursor, Inches(0.07), ctx_h
+        )
+        ctx_accent.fill.solid()
+        ctx_accent.fill.fore_color.rgb = _rgb(theme.accent_rgb)
+        _set_no_line(ctx_accent)
+
+        tb = slide.shapes.add_textbox(
+            margin_x + Inches(0.16),
+            y_cursor + Inches(0.04),
+            content_w - Inches(0.24),
+            ctx_h - Inches(0.08),
+        )
+        tf = tb.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        tf.margin_left = 0
+        tf.margin_right = 0
+        tf.margin_top = 0
+        tf.margin_bottom = 0
+
+        p = tf.paragraphs[0]
+        r_lbl = p.add_run()
+        r_lbl.text = "CLINICAL / IMAGING:  "
+        r_lbl.font.name = FONT_FAMILY
+        r_lbl.font.size = Pt(9.5)
+        r_lbl.font.bold = True
+        r_lbl.font.color.rgb = _rgb(theme.primary_rgb)
+
+        r_val = p.add_run()
+        r_val.text = ctx_text
+        r_val.font.name = FONT_FAMILY
+        r_val.font.size = Pt(10)
+        r_val.font.color.rgb = _rgb(theme.text_rgb)
+
+        y_cursor += ctx_h + int(Inches(0.11))
+
+    body_bottom = slide_h - bottom_margin
+    body_h = max(int(Inches(2.8)), body_bottom - y_cursor)
+
+    # Split 50% Left (Pathology + Biomarkers + Takeaway) / 47% Right (1–2 Photos)
+    left_w = int(content_w * 0.50)
+    gutter_w = int(content_w * 0.03)
+    right_x = margin_x + left_w + gutter_w
+    right_w = content_w - left_w - gutter_w
+
+    # --- LEFT COLUMN: Reserve bottom-left Key Takeaway & Biomarker Summary Strip ---
+    left_bottom = body_bottom
+
+    if case.key_takeaway.strip():
+        tk_text = case.key_takeaway.strip()
+        tk_lines = _estimate_lines(tk_text, 58)
+        tk_h = int(Inches(min(0.86, max(0.50, 0.20 + tk_lines * 0.17))))
+        tk_top = left_bottom - tk_h
+
+        tk_card = slide.shapes.add_shape(
+            MSO_SHAPE.ROUNDED_RECTANGLE, margin_x, tk_top, left_w, tk_h
+        )
+        tk_card.adjustments[0] = 0.08
+        tk_card.fill.solid()
+        tk_card.fill.fore_color.rgb = _rgb(theme.card_bg_rgb)
+        tk_card.line.color.rgb = _rgb(theme.accent_rgb)
+        tk_card.line.width = Pt(1.1)
+
+        tk_bar = slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE, margin_x, tk_top, Inches(0.08), tk_h
+        )
+        tk_bar.fill.solid()
+        tk_bar.fill.fore_color.rgb = _rgb(theme.primary_rgb)
+        _set_no_line(tk_bar)
+
+        tb = slide.shapes.add_textbox(
+            margin_x + Inches(0.16),
+            tk_top + Inches(0.04),
+            left_w - Inches(0.24),
+            tk_h - Inches(0.08),
+        )
+        tf = tb.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        tf.margin_left = 0
+        tf.margin_right = 0
+        tf.margin_top = 0
+        tf.margin_bottom = 0
+
+        p = tf.paragraphs[0]
+        r_lbl = p.add_run()
+        r_lbl.text = "KEY TAKEAWAY:  "
+        r_lbl.font.name = FONT_FAMILY
+        r_lbl.font.size = Pt(9.5)
+        r_lbl.font.bold = True
+        r_lbl.font.color.rgb = _rgb(theme.primary_rgb)
+
+        r_val = p.add_run()
+        r_val.text = tk_text
+        r_val.font.name = FONT_FAMILY
+        r_val.font.size = Pt(10)
+        r_val.font.color.rgb = _rgb(theme.text_rgb)
+
+        left_bottom = tk_top - int(Inches(0.10))
+
+    # Compact Biomarker summary strip
+    bm = case.biomarkers
+    bio_entries: List[Tuple[str, str]] = [
+        ("ER", bm.er.strip()),
+        ("PR", bm.pr.strip()),
+        ("HER2", bm.her2.strip()),
+        ("Ki-67", bm.ki67.strip()),
+        ("Additional IHC", bm.additional_ihc.strip()),
+    ]
+    populated_bio = [(lbl, val) for lbl, val in bio_entries if val]
+
+    if populated_bio:
+        est_bio_lines = sum(_estimate_lines(f"{lbl}: {val}", 62) for lbl, val in populated_bio)
+        bio_h = int(Inches(min(1.38, max(0.56, 0.24 + est_bio_lines * 0.175))))
+        bio_top = left_bottom - bio_h
+
+        bio_card = slide.shapes.add_shape(
+            MSO_SHAPE.ROUNDED_RECTANGLE, margin_x, bio_top, left_w, bio_h
+        )
+        bio_card.adjustments[0] = 0.06
+        bio_card.fill.solid()
+        bio_card.fill.fore_color.rgb = _rgb(theme.card_bg_rgb)
+        bio_card.line.color.rgb = _rgb(theme.border_rgb)
+        bio_card.line.width = Pt(0.75)
+
+        bio_accent = slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE, margin_x, bio_top, Inches(0.08), bio_h
+        )
+        bio_accent.fill.solid()
+        bio_accent.fill.fore_color.rgb = _rgb(theme.accent_rgb)
+        _set_no_line(bio_accent)
+
+        btb = slide.shapes.add_textbox(
+            margin_x + Inches(0.16),
+            bio_top + Inches(0.04),
+            left_w - Inches(0.24),
+            bio_h - Inches(0.08),
+        )
+        btf = btb.text_frame
+        btf.word_wrap = True
+        btf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        btf.margin_left = 0
+        btf.margin_right = 0
+        btf.margin_top = 0
+        btf.margin_bottom = 0
+
+        p_hdr = btf.paragraphs[0]
+        r_hdr = p_hdr.add_run()
+        r_hdr.text = "BIOMARKER PROFILE"
+        r_hdr.font.name = FONT_FAMILY
+        r_hdr.font.size = Pt(8.5)
+        r_hdr.font.bold = True
+        r_hdr.font.color.rgb = _rgb(theme.primary_rgb)
+
+        bio_font = 9.5 if len(populated_bio) <= 4 else 9.0
+        for lbl, val in populated_bio:
+            pb = btf.add_paragraph()
+            pb.space_before = Pt(1)
+            rl = pb.add_run()
+            rl.text = f"{lbl}: "
+            rl.font.name = FONT_FAMILY
+            rl.font.size = Pt(bio_font)
+            rl.font.bold = True
+            rl.font.color.rgb = _rgb(theme.primary_rgb)
+
+            rv = pb.add_run()
+            rv.text = val
+            rv.font.name = FONT_FAMILY
+            rv.font.size = Pt(bio_font)
+            rv.font.bold = False
+            rv.font.color.rgb = _rgb(theme.text_rgb)
+
+        left_bottom = bio_top - int(Inches(0.10))
+
+    # Compact Structured Pathology Table in upper-left
+    section_hdr_h = int(Inches(0.26))
+    _add_textbox(
+        slide,
+        margin_x,
+        y_cursor,
+        left_w,
+        section_hdr_h,
+        "PATHOLOGY SUMMARY",
+        font_size=10,
+        bold=True,
+        color=_rgb(theme.primary_rgb),
+        valign=MSO_ANCHOR.BOTTOM,
+        margin_lr=0.02,
+        margin_tb=0.01,
+    )
+
+    table_top = y_cursor + section_hdr_h + int(Inches(0.04))
+    table_h = max(int(Inches(1.2)), left_bottom - table_top)
+
+    all_rows: List[Tuple[str, str]] = [
+        ("Primary Diagnosis", case.primary_diagnosis.strip()),
+        ("Specimen", case.specimen.strip()),
+        ("Nottingham Grade", case.nottingham_grade.strip()),
+        ("Tumor Size", case.tumor_size.strip()),
+        ("DCIS", case.dcis.strip()),
+        ("LVI", case.lvi.strip()),
+        ("Margins", case.margins.strip()),
+        ("Lymph Nodes", case.lymph_nodes.strip()),
+        ("pTNM Stage", case.ptnm_stage.strip()),
+        ("Prior Biopsy / Tx", case.prior_biopsy_tx.strip()),
+    ]
+    populated_rows = [(label, val) for label, val in all_rows if val]
+
+    if not populated_rows:
+        empty_card = slide.shapes.add_shape(
+            MSO_SHAPE.ROUNDED_RECTANGLE, margin_x, table_top, left_w, min(table_h, int(Inches(1.2)))
+        )
+        empty_card.adjustments[0] = 0.06
+        empty_card.fill.solid()
+        empty_card.fill.fore_color.rgb = _rgb(theme.card_bg_rgb)
+        empty_card.line.color.rgb = _rgb(theme.border_rgb)
+        empty_card.line.width = Pt(0.75)
+
+        tf = empty_card.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = tf.paragraphs[0]
+        p.alignment = PP_ALIGN.CENTER
+        run = p.add_run()
+        run.text = "No pathology summary fields entered."
+        run.font.name = FONT_FAMILY
+        run.font.size = Pt(10.5)
+        run.font.italic = True
+        run.font.color.rgb = _rgb(theme.muted_rgb)
+    else:
+        n_rows = len(populated_rows)
+        if n_rows <= 5:
+            font_pt = 10.5
+        elif n_rows <= 8:
+            font_pt = 9.5
+        else:
+            font_pt = 9.0
+
+        total_chars = sum(len(v) for _, v in populated_rows)
+        if total_chars > 420:
+            font_pt = min(font_pt, 8.5)
+
+        weights = [max(1.0, float(_estimate_lines(val, 40))) for _, val in populated_rows]
+        weight_sum = sum(weights)
+
+        max_natural_h = int(Inches(0.50 * n_rows + 0.12 * max(0.0, weight_sum - n_rows)))
+        actual_table_h = min(table_h, max_natural_h) if n_rows <= 5 else table_h
+
+        tbl_shape = slide.shapes.add_table(
+            n_rows, 2, margin_x, table_top, left_w, actual_table_h
+        )
+        table = tbl_shape.table
+        table.first_row = False
+        table.horz_banding = False
+
+        label_col_w = int(left_w * 0.30)
+        value_col_w = left_w - label_col_w
+        table.columns[0].width = label_col_w
+        table.columns[1].width = value_col_w
+
+        for idx, ((label, value), weight) in enumerate(zip(populated_rows, weights)):
+            row = table.rows[idx]
+            row.height = max(int(Inches(0.26)), int(actual_table_h * (weight / weight_sum)))
+            row_bg = _rgb(theme.card_bg_rgb) if idx % 2 == 0 else _rgb(theme.soft_surface_rgb)
+
+            c0 = row.cells[0]
+            c0.vertical_anchor = MSO_ANCHOR.MIDDLE
+            c0.fill.solid()
+            c0.fill.fore_color.rgb = row_bg
+            _set_cell_margins(c0, left_pt=6, right_pt=5, top_pt=2, bottom_pt=2)
+            _set_cell_borders(c0, theme.border_hex, width_pt=0.5)
+
+            p0 = c0.text_frame.paragraphs[0]
+            p0.alignment = PP_ALIGN.LEFT
+            r0 = p0.add_run()
+            r0.text = label
+            r0.font.name = FONT_FAMILY
+            r0.font.size = Pt(max(8.0, font_pt - 0.5))
+            r0.font.bold = True
+            r0.font.color.rgb = _rgb(theme.primary_rgb)
+
+            c1 = row.cells[1]
+            c1.vertical_anchor = MSO_ANCHOR.MIDDLE
+            c1.fill.solid()
+            c1.fill.fore_color.rgb = row_bg
+            _set_cell_margins(c1, left_pt=6, right_pt=6, top_pt=2, bottom_pt=2)
+            _set_cell_borders(c1, theme.border_hex, width_pt=0.5)
+
+            p1 = c1.text_frame.paragraphs[0]
+            p1.alignment = PP_ALIGN.LEFT
+            r1 = p1.add_run()
+            r1.text = value
+            r1.font.name = FONT_FAMILY
+            r1.font.size = Pt(font_pt)
+            r1.font.bold = (label == "Primary Diagnosis")
+            r1.font.color.rgb = _rgb(theme.text_rgb)
+
+    # --- RIGHT COLUMN: 1 large photo or 2 stacked photos ---
+    n_photos = len(slide_photos)
+    if n_photos == 1:
+        photo, raw_bytes = slide_photos[0]
+        _render_photo_into_slot(
+            slide, photo, raw_bytes, right_x, y_cursor, right_w, body_h, theme, compact=True
+        )
+    elif n_photos >= 2:
+        gap_y = int(Inches(0.16))
+        top_h = (body_h - gap_y) // 2
+        bot_h = body_h - gap_y - top_h
+        p1, b1 = slide_photos[0]
+        p2, b2 = slide_photos[1]
+        _render_photo_into_slot(
+            slide, p1, b1, right_x, y_cursor, right_w, top_h, theme, compact=True
+        )
+        _render_photo_into_slot(
+            slide, p2, b2, right_x, y_cursor + top_h + gap_y, right_w, bot_h, theme, compact=True
+        )
+
+
+def _add_photomicrograph_slides(
+    prs: Presentation,
+    layout,
+    case: CaseItem,
+    theme: ClinicalTheme,
+    start_slide_num: int,
+    using_template: bool,
+    header_text: str = "",
+    footer_text: str = "",
+    photos_override: List[Tuple[PhotomicrographItem, bytes]] | None = None,
+    photo_index_offset: int = 0,
+    total_photo_count: int | None = None,
+) -> int:
+    """Render 0, 1, or multiple photomicrograph slides (4 per slide) and return slides added."""
+    valid_photos = (
+        photos_override if photos_override is not None else _extract_valid_photos(case)
+    )
     if not valid_photos:
         return 0
 
-    total_photos = len(valid_photos)
+    local_total = len(valid_photos)
+    effective_total = total_photo_count if total_photo_count is not None else local_total
     slides_added = 0
     slide_w = int(prs.slide_width)
     slide_h = int(prs.slide_height)
 
-    for chunk_start in range(0, total_photos, PHOTOS_PER_SLIDE):
+    for chunk_start in range(0, local_total, PHOTOS_PER_SLIDE):
         chunk = valid_photos[chunk_start : chunk_start + PHOTOS_PER_SLIDE]
         chunk_end = chunk_start + len(chunk)
         current_slide_num = start_slide_num + slides_added
@@ -877,8 +1438,10 @@ def _add_photomicrograph_slides(
             _set_slide_bg(slide, _rgb(theme.soft_surface_rgb))
 
         subtitle = "Photomicrographs"
-        if total_photos > PHOTOS_PER_SLIDE:
-            subtitle = f"Photomicrographs (Photos {chunk_start + 1}–{chunk_end} of {total_photos})"
+        if photo_index_offset > 0 or effective_total > PHOTOS_PER_SLIDE:
+            global_start = photo_index_offset + chunk_start + 1
+            global_end = photo_index_offset + chunk_end
+            subtitle = f"Photomicrographs (Photos {global_start}–{global_end} of {effective_total})"
 
         y_top = _add_header_bar(
             slide,
@@ -888,98 +1451,21 @@ def _add_photomicrograph_slides(
             subtitle=subtitle,
             slide_num=current_slide_num,
             using_template=using_template,
+            header_text=header_text,
         )
+        _add_footer_bar(slide, slide_w, slide_h, theme, footer_text)
 
         margin_x = int(Inches(0.45))
-        bottom_margin = int(Inches(0.32))
+        bottom_margin = int(Inches(0.42 if (footer_text or "").strip() else 0.32))
         area_w = slide_w - 2 * margin_x
         area_h = max(int(Inches(2.5)), slide_h - y_top - bottom_margin)
 
         slots = _compute_photo_slots(len(chunk), margin_x, y_top, area_w, area_h)
 
         for (photo, raw_bytes), (sx, sy, sw, sh) in zip(chunk, slots):
-            has_caption = bool(photo.caption.strip())
-            caption_h = int(Inches(0.40)) if has_caption else 0
-            caption_gap = int(Inches(0.06)) if has_caption else 0
-            frame_h = max(int(Inches(1.0)), sh - caption_h - caption_gap)
-
-            # Clean subtle frame backing (ensures Full Field 'contain' sits on crisp surface)
-            frame = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, sx, sy, sw, frame_h)
-            frame.fill.solid()
-            frame.fill.fore_color.rgb = _rgb(theme.card_bg_rgb)
-            frame.line.color.rgb = _rgb(theme.border_rgb)
-            frame.line.width = Pt(0.85)
-
-            # Inset slightly for 'contain' mode; edge-to-edge for 'cover' mode
-            pad = int(Inches(0.05)) if photo.fit_mode == "contain" else int(Inches(0.01))
-            inner_x = sx + pad
-            inner_y = sy + pad
-            inner_w = max(int(Inches(0.5)), sw - 2 * pad)
-            inner_h = max(int(Inches(0.5)), frame_h - 2 * pad)
-
-            img_buf, ox, oy, draw_w, draw_h = prepare_image_for_slot(
-                raw_bytes, inner_w, inner_h, fit_mode=photo.fit_mode
+            _render_photo_into_slot(
+                slide, photo, raw_bytes, sx, sy, sw, sh, theme, compact=False
             )
-            slide.shapes.add_picture(
-                img_buf,
-                Emu(inner_x + ox),
-                Emu(inner_y + oy),
-                width=Emu(draw_w),
-                height=Emu(draw_h),
-            )
-
-            # Stain • Magnification pill badge overlay at top-left of image frame
-            badge_parts = [p for p in (photo.stain.strip(), photo.magnification.strip()) if p]
-            if badge_parts:
-                badge_text = " • ".join(badge_parts)
-                est_w_in = max(0.85, min(3.4, 0.34 + len(badge_text) * 0.088))
-                badge_w = min(int(Inches(est_w_in)), sw - int(Inches(0.24)))
-                badge_h = int(Inches(0.30))
-                badge_x = sx + int(Inches(0.12))
-                badge_y = sy + int(Inches(0.12))
-
-                pill = slide.shapes.add_shape(
-                    MSO_SHAPE.ROUNDED_RECTANGLE, badge_x, badge_y, badge_w, badge_h
-                )
-                pill.adjustments[0] = 0.45
-                pill.fill.solid()
-                pill.fill.fore_color.rgb = _rgb(theme.badge_bg_rgb)
-                pill.line.color.rgb = WHITE_RGB
-                pill.line.width = Pt(0.75)
-
-                ptf = pill.text_frame
-                ptf.word_wrap = False
-                ptf.vertical_anchor = MSO_ANCHOR.MIDDLE
-                ptf.margin_left = Inches(0.08)
-                ptf.margin_right = Inches(0.08)
-                ptf.margin_top = 0
-                ptf.margin_bottom = 0
-                pp = ptf.paragraphs[0]
-                pp.alignment = PP_ALIGN.CENTER
-                prun = pp.add_run()
-                prun.text = badge_text
-                prun.font.name = FONT_FAMILY
-                prun.font.size = Pt(10)
-                prun.font.bold = True
-                prun.font.color.rgb = WHITE_RGB
-
-            # Optional caption strip below image frame
-            if has_caption:
-                _add_textbox(
-                    slide,
-                    sx,
-                    sy + frame_h + caption_gap,
-                    sw,
-                    caption_h,
-                    photo.caption.strip(),
-                    font_size=10,
-                    bold=False,
-                    color=_rgb(theme.text_rgb),
-                    align=PP_ALIGN.LEFT,
-                    valign=MSO_ANCHOR.TOP,
-                    margin_lr=0.04,
-                    margin_tb=0.01,
-                )
 
         slides_added += 1
 
@@ -1005,6 +1491,9 @@ def generate_deck(request: DeckRequest, template_bytes: bytes | None = None) -> 
 
     blank_layout = _find_blank_layout(prs)
     theme = get_theme(request.conference.theme)
+    header_text = request.conference.header_text
+    footer_text = request.conference.footer_text
+    layout_mode = (request.conference.layout_mode or "two_slide").strip().lower()
 
     # Continue numbering cleanly if a hospital template already has cover/intro slides
     slide_num = len(prs.slides) + 1
@@ -1021,25 +1510,65 @@ def generate_deck(request: DeckRequest, template_bytes: bytes | None = None) -> 
         slide_num += 1
 
     for case in request.cases:
-        _add_case_summary_slide(
-            prs=prs,
-            layout=blank_layout,
-            case=case,
-            theme=theme,
-            slide_num=slide_num,
-            using_template=using_template,
-        )
-        slide_num += 1
+        valid_photos = _extract_valid_photos(case)
 
-        added = _add_photomicrograph_slides(
-            prs=prs,
-            layout=blank_layout,
-            case=case,
-            theme=theme,
-            start_slide_num=slide_num,
-            using_template=using_template,
-        )
-        slide_num += added
+        if layout_mode == "combined" and valid_photos:
+            first_two = valid_photos[:2]
+            remaining = valid_photos[2:]
+
+            _add_combined_case_slide(
+                prs=prs,
+                layout=blank_layout,
+                case=case,
+                slide_photos=first_two,
+                theme=theme,
+                slide_num=slide_num,
+                using_template=using_template,
+                header_text=header_text,
+                footer_text=footer_text,
+            )
+            slide_num += 1
+
+            if remaining:
+                added = _add_photomicrograph_slides(
+                    prs=prs,
+                    layout=blank_layout,
+                    case=case,
+                    theme=theme,
+                    start_slide_num=slide_num,
+                    using_template=using_template,
+                    header_text=header_text,
+                    footer_text=footer_text,
+                    photos_override=remaining,
+                    photo_index_offset=2,
+                    total_photo_count=len(valid_photos),
+                )
+                slide_num += added
+        else:
+            _add_case_summary_slide(
+                prs=prs,
+                layout=blank_layout,
+                case=case,
+                theme=theme,
+                slide_num=slide_num,
+                using_template=using_template,
+                header_text=header_text,
+                footer_text=footer_text,
+            )
+            slide_num += 1
+
+            added = _add_photomicrograph_slides(
+                prs=prs,
+                layout=blank_layout,
+                case=case,
+                theme=theme,
+                start_slide_num=slide_num,
+                using_template=using_template,
+                header_text=header_text,
+                footer_text=footer_text,
+                photos_override=valid_photos,
+            )
+            slide_num += added
 
     output = io.BytesIO()
     prs.save(output)

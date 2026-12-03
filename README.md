@@ -44,8 +44,11 @@ The launcher automatically creates a local `.venv`, installs dependencies from `
 ## Key Features
 
 - **Structured Breast Pathology Case Editor**: Supports Primary Diagnosis, Specimen, Nottingham Grade, Tumor Size, DCIS, LVI, Margins, Lymph Nodes, pTNM Stage, Prior Biopsy/Tx, Clinical/Imaging Context, Key Takeaway, and Biomarker Profile (ER, PR, HER2 IHC/ISH, Ki-67, Additional IHC). Empty fields are automatically omitted from slides.
+- **Photomicrograph Annotations**: Draw high-contrast arrows, circles/ellipses, and callout text pills directly on photomicrographs; annotations are baked cleanly into exported PowerPoint images before framing.
+- **Flexible Slide Layouts & Custom Header/Footer**: Choose between **Two-Slide Mode** (Case Summary + Photomicrograph grid) and **Combined 1-Slide Mode** (summary + biomarkers alongside 1–2 photos, with clean spillover slides for 3+ photos), plus customizable hospital header and footer text.
 - **Smart Photomicrograph Auto-Grids**: Automatically arranges 1, 2, 3, or 4 photos per slide with `Stain • Magnification` pill badges and captions, spilling cleanly onto additional slides when a case has 5+ photos (`Photos 1–4 of 6`, etc.).
-- **4 Clinical Color Themes**: Clinical Navy, Surgical Teal, Academic Burgundy, and Neutral Slate.
+- **Coordinator Schedule Import (`.xlsx` / `.docx`)**: Import de-identified tumor board case lists from Excel spreadsheets or Word documents in memory, with an automatic HIPAA PHI column guard that skips Patient Name, MRN, DOB, and SSN columns.
+- **Live Slide Preview & 4 Clinical Color Themes**: Preview slides live in the browser across Clinical Navy, Surgical Teal, Academic Burgundy, and Neutral Slate.
 - **Sample Cases & Local Session JSON**: Load 3 realistic de-identified breast pathology sample cases with one click, and save/restore work locally as `.json`.
 
 ---

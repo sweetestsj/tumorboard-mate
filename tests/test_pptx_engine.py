@@ -12,8 +12,14 @@ from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE
 from pptx.util import Inches
 
-from app.image_utils import decode_image_bytes, image_to_preview_png, prepare_image_for_slot
+from app.image_utils import (
+    decode_image_bytes,
+    image_to_preview_png,
+    prepare_image_for_slot,
+    render_annotations_on_image,
+)
 from app.models import (
+    AnnotationItem,
     BiomarkerProfile,
     CaseItem,
     ConferenceSettings,
@@ -505,3 +511,291 @@ def test_custom_hospital_template_injection():
     assert "Weekly Breast Conference" in _slide_all_text(prs.slides[1])
     assert "Case 1" in _slide_all_text(prs.slides[2])
     assert "Slide 3" in _slide_all_text(prs.slides[2])
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: Photomicrograph Annotations
+# ---------------------------------------------------------------------------
+
+
+def test_render_annotations_on_image_arrow_circle_text_and_empty():
+    """render_annotations_on_image draws arrow/circle/text cleanly and leaves empty lists unchanged."""
+    blank = Image.new("RGB", (400, 300), (245, 240, 242))
+    blank_bytes = blank.tobytes()
+
+    # Empty annotations -> unchanged image
+    unchanged = render_annotations_on_image(blank, [])
+    assert unchanged.mode == "RGB"
+    assert unchanged.size == blank.size
+    assert unchanged.tobytes() == blank_bytes
+
+    # Arrow + standard circle + degenerate point circle (x1==x2, y1==y2) + text label
+    annotations = [
+        AnnotationItem(
+            id="ann-arrow",
+            type="arrow",
+            x1=0.15,
+            y1=0.20,
+            x2=0.45,
+            y2=0.45,
+            text="Invasive nest",
+            color="#FACC15",
+            stroke_width=3.0,
+        ),
+        AnnotationItem(
+            id="ann-circle",
+            type="circle",
+            x1=0.55,
+            y1=0.25,
+            x2=0.80,
+            y2=0.55,
+            text="DCIS",
+            color="#EF4444",
+            stroke_width=3.0,
+        ),
+        AnnotationItem(
+            id="ann-circle-fallback",
+            type="circle",
+            x1=0.30,
+            y1=0.70,
+            x2=0.30,
+            y2=0.70,
+            text="Mitosis",
+            color="#22C55E",
+            stroke_width=2.5,
+        ),
+        AnnotationItem(
+            id="ann-text",
+            type="text",
+            x1=0.60,
+            y1=0.80,
+            x2=0.60,
+            y2=0.80,
+            text="Margin <1 mm",
+            color="#38BDF8",
+            stroke_width=2.0,
+        ),
+    ]
+
+    annotated = render_annotations_on_image(blank, annotations)
+    assert annotated.mode == "RGB"
+    assert annotated.size == blank.size
+    assert annotated.tobytes() != blank_bytes
+
+    # Verify individual degenerate circle fallback alone visibly modifies pixels
+    point_circle_only = render_annotations_on_image(
+        blank,
+        [AnnotationItem(type="circle", x1=0.5, y1=0.5, x2=0.5, y2=0.5, color="#EF4444")],
+    )
+    assert point_circle_only.mode == "RGB"
+    assert point_circle_only.size == blank.size
+    assert point_circle_only.tobytes() != blank_bytes
+
+
+@pytest.mark.parametrize("fit_mode", ["contain", "cover"])
+def test_generate_deck_with_annotated_photomicrographs(fit_mode: str):
+    """generate_deck bakes annotations cleanly for both 'contain' and 'cover' fit modes."""
+    png_url = _bytes_to_data_url(_make_image_bytes("PNG", (400, 300), "RGB", (235, 220, 230)))
+    photo = PhotomicrographItem(
+        id="p-anno",
+        filename="annotated_he.png",
+        image_data_url=png_url,
+        stain="H&E",
+        magnification="20x",
+        caption="Annotated invasive focus",
+        fit_mode=fit_mode,
+        annotations=[
+            AnnotationItem(
+                id="a1",
+                type="arrow",
+                x1=0.2,
+                y1=0.2,
+                x2=0.5,
+                y2=0.5,
+                text="LVI",
+                color="#FACC15",
+                stroke_width=3.0,
+            ),
+            AnnotationItem(
+                id="a2",
+                type="circle",
+                x1=0.6,
+                y1=0.6,
+                x2=0.6,
+                y2=0.6,
+                color="#EF4444",
+            ),
+            AnnotationItem(
+                id="a3",
+                type="text",
+                x1=0.1,
+                y1=0.85,
+                x2=0.1,
+                y2=0.85,
+                text="Grade 3",
+                color="#FFFFFF",
+            ),
+        ],
+    )
+    req = DeckRequest(
+        conference=ConferenceSettings(include_title_slide=False),
+        cases=[
+            CaseItem(
+                case_label="Case Annotated",
+                primary_diagnosis="Invasive ductal carcinoma, NST",
+                photos=[photo],
+            )
+        ],
+    )
+
+    pptx_bytes = generate_deck(req)
+    prs = Presentation(io.BytesIO(pptx_bytes))
+    assert len(prs.slides) == 2
+    assert len(_slide_pictures(prs.slides[1])) == 1
+    assert "Annotated invasive focus" in _slide_all_text(prs.slides[1])
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: Flexible Layout Modes (combined vs two_slide)
+# ---------------------------------------------------------------------------
+
+
+def _make_photos(count: int) -> List[PhotomicrographItem]:
+    png_url = _bytes_to_data_url(_make_image_bytes("PNG", (320, 240), "RGB", (200, 150, 185)))
+    return [
+        PhotomicrographItem(
+            id=f"p-{i}",
+            filename=f"slide_{i}.png",
+            image_data_url=png_url,
+            stain="H&E",
+            magnification=f"{10 * i}x",
+            caption=f"Field {i}",
+        )
+        for i in range(1, count + 1)
+    ]
+
+
+def test_combined_layout_zero_photos():
+    """layout_mode='combined' with 0 photos produces 1 standard summary slide (no title slide)."""
+    req = DeckRequest(
+        conference=ConferenceSettings(include_title_slide=False, layout_mode="combined"),
+        cases=[
+            CaseItem(
+                case_label="Case 0P",
+                primary_diagnosis="Invasive ductal carcinoma",
+                ptnm_stage="pT1c pN0(sn)",
+                photos=[],
+            )
+        ],
+    )
+    prs = Presentation(io.BytesIO(generate_deck(req)))
+    assert len(prs.slides) == 1
+    assert any(s.has_table for s in prs.slides[0].shapes)
+    assert len(_slide_pictures(prs.slides[0])) == 0
+
+
+def test_combined_layout_one_photo():
+    """layout_mode='combined' with 1 photo produces 1 slide with BOTH pathology table and 1 picture."""
+    req = DeckRequest(
+        conference=ConferenceSettings(include_title_slide=False, layout_mode="combined"),
+        cases=[
+            CaseItem(
+                case_label="Case 1P",
+                primary_diagnosis="Invasive ductal carcinoma",
+                nottingham_grade="Grade 2",
+                photos=_make_photos(1),
+            )
+        ],
+    )
+    prs = Presentation(io.BytesIO(generate_deck(req)))
+    assert len(prs.slides) == 1
+    slide = prs.slides[0]
+    assert any(s.has_table for s in slide.shapes)
+    assert len(_slide_pictures(slide)) == 1
+
+
+def test_combined_layout_two_photos():
+    """layout_mode='combined' with 2 photos produces 1 slide with BOTH pathology table and 2 pictures."""
+    req = DeckRequest(
+        conference=ConferenceSettings(include_title_slide=False, layout_mode="combined"),
+        cases=[
+            CaseItem(
+                case_label="Case 2P",
+                primary_diagnosis="Invasive lobular carcinoma",
+                nottingham_grade="Grade 2",
+                photos=_make_photos(2),
+            )
+        ],
+    )
+    prs = Presentation(io.BytesIO(generate_deck(req)))
+    assert len(prs.slides) == 1
+    slide = prs.slides[0]
+    assert any(s.has_table for s in slide.shapes)
+    assert len(_slide_pictures(slide)) == 2
+
+
+def test_combined_layout_four_photos_spillover():
+    """layout_mode='combined' with 4 photos -> 1 combined slide (table + 2 pics) + 1 spillover slide (2 pics, 3–4 of 4)."""
+    req = DeckRequest(
+        conference=ConferenceSettings(include_title_slide=False, layout_mode="combined"),
+        cases=[
+            CaseItem(
+                case_label="Case 4P",
+                primary_diagnosis="Invasive ductal carcinoma",
+                ptnm_stage="pT2 pN1a",
+                photos=_make_photos(4),
+            )
+        ],
+    )
+    prs = Presentation(io.BytesIO(generate_deck(req)))
+    assert len(prs.slides) == 2
+
+    slide0 = prs.slides[0]
+    assert any(s.has_table for s in slide0.shapes)
+    assert len(_slide_pictures(slide0)) == 2
+
+    slide1 = prs.slides[1]
+    assert not any(s.has_table for s in slide1.shapes)
+    assert len(_slide_pictures(slide1)) == 2
+    spillover_text = _slide_all_text(slide1)
+    assert ("3–4 of 4" in spillover_text) or ("3-4" in spillover_text)
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: Customizable Hospital Header & Footer Slots
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("layout_mode", ["two_slide", "combined"])
+def test_custom_header_and_footer_slots_both_layouts(layout_mode: str):
+    """Custom header_text and footer_text appear on generated slides in both two_slide and combined modes."""
+    header_str = "CONFIDENTIAL — BREAST TUMOR BOARD"
+    footer_str = "Dept of Pathology • Conference Use Only"
+
+    req = DeckRequest(
+        conference=ConferenceSettings(
+            include_title_slide=False,
+            layout_mode=layout_mode,
+            header_text=header_str,
+            footer_text=footer_str,
+        ),
+        cases=[
+            CaseItem(
+                case_label="Case HF",
+                specimen="Right breast lumpectomy",
+                primary_diagnosis="Invasive ductal carcinoma, NST",
+                photos=_make_photos(2),
+            )
+        ],
+    )
+    prs = Presentation(io.BytesIO(generate_deck(req)))
+    expected_slides = 2 if layout_mode == "two_slide" else 1
+    assert len(prs.slides) == expected_slides
+
+    for slide in prs.slides:
+        text_frame_content = "\n".join(
+            s.text_frame.text for s in slide.shapes if s.has_text_frame
+        )
+        assert header_str in text_frame_content
+        assert footer_str in text_frame_content
+

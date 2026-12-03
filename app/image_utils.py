@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import base64
 import io
+import math
 import re
-from typing import Tuple
+from typing import Any, Tuple
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 
 SUPPORTED_FORMATS = {"TIFF", "PNG", "JPEG", "WEBP"}
 SUPPORTED_EXTENSIONS = {".tif", ".tiff", ".png", ".jpg", ".jpeg", ".webp"}
@@ -199,11 +200,250 @@ def _encode_slide_image(img: Image.Image, max_dim: int = 2400) -> io.BytesIO:
     return buf
 
 
+def _get_ann_field(ann: Any, key: str, default: Any = None) -> Any:
+    """Safely read a field from either an AnnotationItem object or a plain dict."""
+    if isinstance(ann, dict):
+        return ann.get(key, default)
+    return getattr(ann, key, default)
+
+
+def _parse_hex_color(color_str: str, alpha: int = 255) -> Tuple[int, int, int, int]:
+    """Parse '#RRGGBB' or '#RGB' into an (R, G, B, A) tuple with safe yellow fallback."""
+    if not color_str or not isinstance(color_str, str):
+        return (250, 204, 21, alpha)
+    cleaned = color_str.strip().lstrip("#")
+    if len(cleaned) == 3:
+        cleaned = "".join(c * 2 for c in cleaned)
+    if len(cleaned) != 6:
+        return (250, 204, 21, alpha)
+    try:
+        r = int(cleaned[0:2], 16)
+        g = int(cleaned[2:4], 16)
+        b = int(cleaned[4:6], 16)
+        return (r, g, b, alpha)
+    except ValueError:
+        return (250, 204, 21, alpha)
+
+
+def _load_annotation_font(font_size: int) -> ImageFont.ImageFont:
+    """Load default Pillow font at requested pixel size, with fallback for older Pillow."""
+    try:
+        return ImageFont.load_default(size=font_size)
+    except TypeError:
+        return ImageFont.load_default()
+
+
+def _draw_label_pill(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    anchor_x: float,
+    anchor_y: float,
+    border_rgba: Tuple[int, int, int, int],
+    font: ImageFont.ImageFont,
+    img_w: int,
+    img_h: int,
+    center_x: bool = False,
+) -> None:
+    """Draw a high-contrast dark rounded pill with crisp white text."""
+    label = text.strip()
+    if not label:
+        return
+
+    bbox = draw.textbbox((0, 0), label, font=font)
+    text_w = bbox[2] - bbox[0]
+    text_h = bbox[3] - bbox[1]
+
+    pad_x = max(6, int(round(text_h * 0.48)))
+    pad_y = max(3, int(round(text_h * 0.28)))
+    pill_w = text_w + 2 * pad_x
+    pill_h = text_h + 2 * pad_y
+
+    left = anchor_x - pill_w / 2.0 if center_x else anchor_x
+    top = anchor_y - pill_h / 2.0
+
+    # Clamp inside image bounds
+    margin = 4.0
+    left = max(margin, min(left, max(margin, img_w - pill_w - margin)))
+    top = max(margin, min(top, max(margin, img_h - pill_h - margin)))
+    right = left + pill_w
+    bottom = top + pill_h
+
+    radius = max(4, min(int(pill_h // 3), 12))
+    outline_w = max(1, int(round(min(img_w, img_h) / 400.0)))
+    draw.rounded_rectangle(
+        [left, top, right, bottom],
+        radius=radius,
+        fill=(15, 23, 42, 224),
+        outline=border_rgba,
+        width=outline_w,
+    )
+    draw.text(
+        (left + pad_x - bbox[0], top + pad_y - bbox[1]),
+        label,
+        font=font,
+        fill=(255, 255, 255, 255),
+    )
+
+
+def render_annotations_on_image(
+    img: Image.Image,
+    annotations: list[Any],
+) -> Image.Image:
+    """Render pathology visual annotations (arrows, circles, text labels) onto an RGB image.
+
+    Coordinates in each annotation are normalized (0..1) relative to image width/height.
+    Returns the original image unchanged if annotations is empty.
+    """
+    if not annotations:
+        return img
+
+    base_rgba = img.convert("RGBA")
+    w, h = base_rgba.size
+    if w <= 0 or h <= 0:
+        return img
+
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+
+    min_dim = float(min(w, h))
+    font_size = max(12, int(round(min_dim * 0.032)))
+    font = _load_annotation_font(font_size)
+    shadow_rgba = (15, 23, 42, 210)
+
+    for ann in annotations:
+        ann_type = str(_get_ann_field(ann, "type", "arrow") or "arrow").strip().lower()
+        x1_norm = float(_get_ann_field(ann, "x1", 0.0) or 0.0)
+        y1_norm = float(_get_ann_field(ann, "y1", 0.0) or 0.0)
+        x2_norm = float(_get_ann_field(ann, "x2", 0.0) or 0.0)
+        y2_norm = float(_get_ann_field(ann, "y2", 0.0) or 0.0)
+        text = str(_get_ann_field(ann, "text", "") or "")
+        color_str = str(_get_ann_field(ann, "color", "#FACC15") or "#FACC15")
+        stroke_width = float(_get_ann_field(ann, "stroke_width", 3.0) or 3.0)
+
+        x1, y1 = x1_norm * w, y1_norm * h
+        x2, y2 = x2_norm * w, y2_norm * h
+        lw = max(2, int(round(stroke_width * min_dim / 600.0)))
+        color_rgba = _parse_hex_color(color_str, alpha=255)
+
+        if ann_type == "arrow":
+            dx = x2 - x1
+            dy = y2 - y1
+            length = math.hypot(dx, dy)
+            if length < 1.0:
+                # Degenerate zero-length arrow: render a short visible pointer
+                dx = max(14.0, min_dim * 0.05)
+                dy = 0.0
+                x2 = x1 + dx
+                y2 = y1 + dy
+                length = dx
+
+            ux, uy = dx / length, dy / length
+            px, py = -uy, ux  # perpendicular unit vector
+
+            head_len = max(lw * 4.2, min(min_dim * 0.055, length * 0.42))
+            head_half_w = head_len * 0.48
+            base_x = x2 - ux * head_len
+            base_y = y2 - uy * head_len
+
+            # Subtle dark shadow behind shaft and arrowhead for crisp visibility on bright H&E
+            shadow_w = lw + max(3, int(round(lw * 0.65)))
+            shaft_end_x = x2 - ux * (head_len * 0.72)
+            shaft_end_y = y2 - uy * (head_len * 0.72)
+            draw.line([(x1, y1), (shaft_end_x, shaft_end_y)], fill=shadow_rgba, width=shadow_w)
+
+            pad_h = max(2.0, lw * 0.55)
+            shadow_head = [
+                (x2 + ux * pad_h, y2 + uy * pad_h),
+                (base_x - ux * (pad_h * 0.6) + px * (head_half_w + pad_h), base_y - uy * (pad_h * 0.6) + py * (head_half_w + pad_h)),
+                (base_x - ux * (pad_h * 0.6) - px * (head_half_w + pad_h), base_y - uy * (pad_h * 0.6) - py * (head_half_w + pad_h)),
+            ]
+            draw.polygon(shadow_head, fill=shadow_rgba)
+
+            # Foreground shaft and filled triangular arrowhead
+            draw.line([(x1, y1), (shaft_end_x, shaft_end_y)], fill=color_rgba, width=lw)
+            head_poly = [
+                (x2, y2),
+                (base_x + px * head_half_w, base_y + py * head_half_w),
+                (base_x - px * head_half_w, base_y - py * head_half_w),
+            ]
+            draw.polygon(head_poly, fill=color_rgba)
+
+            if text.strip():
+                _draw_label_pill(
+                    draw,
+                    text,
+                    anchor_x=x1,
+                    anchor_y=y1 - max(10.0, font_size * 0.75),
+                    border_rgba=color_rgba,
+                    font=font,
+                    img_w=w,
+                    img_h=h,
+                    center_x=True,
+                )
+
+        elif ann_type == "circle":
+            left = min(x1, x2)
+            right = max(x1, x2)
+            top = min(y1, y2)
+            bottom = max(y1, y2)
+
+            if abs(right - left) < 2.0 and abs(bottom - top) < 2.0:
+                default_r = 0.06 * min_dim
+                left = x1 - default_r
+                right = x1 + default_r
+                top = y1 - default_r
+                bottom = y1 + default_r
+
+            # Subtle dark outer halo for contrast
+            halo_pad = max(1.5, lw * 0.4)
+            draw.ellipse(
+                [left - halo_pad, top - halo_pad, right + halo_pad, bottom + halo_pad],
+                outline=shadow_rgba,
+                width=lw + max(2, int(round(lw * 0.5))),
+            )
+            draw.ellipse(
+                [left, top, right, bottom],
+                outline=color_rgba,
+                width=lw,
+            )
+
+            if text.strip():
+                _draw_label_pill(
+                    draw,
+                    text,
+                    anchor_x=(left + right) / 2.0,
+                    anchor_y=top - max(10.0, font_size * 0.75),
+                    border_rgba=color_rgba,
+                    font=font,
+                    img_w=w,
+                    img_h=h,
+                    center_x=True,
+                )
+
+        elif ann_type == "text":
+            if text.strip():
+                _draw_label_pill(
+                    draw,
+                    text,
+                    anchor_x=x1,
+                    anchor_y=y1,
+                    border_rgba=color_rgba,
+                    font=font,
+                    img_w=w,
+                    img_h=h,
+                    center_x=False,
+                )
+
+    composited = Image.alpha_composite(base_rgba, overlay)
+    return composited.convert("RGB")
+
+
 def prepare_image_for_slot(
     data: bytes,
     slot_w_emu: int,
     slot_h_emu: int,
     fit_mode: str = "contain",
+    annotations: list[Any] | None = None,
 ) -> Tuple[io.BytesIO, int, int, int, int]:
     """Prepare an image for insertion into a PowerPoint image slot.
 
@@ -213,6 +453,8 @@ def prepare_image_for_slot(
         slot_h_emu: Target slot height in EMUs.
         fit_mode: 'contain' (Full Field — never crops, centered with exact aspect ratio)
                   or 'cover' (Fill Frame — center-cropped to exact slot aspect ratio).
+        annotations: Optional list of AnnotationItem (or dicts) baked into the image
+                     before resizing/cropping.
 
     Returns:
         Tuple of (image_bytes_io, offset_x_emu, offset_y_emu, draw_w_emu, draw_h_emu).
@@ -224,6 +466,9 @@ def prepare_image_for_slot(
     img_w, img_h = img.size
     if img_w <= 0 or img_h <= 0:
         raise ValueError("Decoded image has invalid dimensions.")
+
+    if annotations:
+        img = render_annotations_on_image(img, annotations)
 
     mode = (fit_mode or "contain").strip().lower()
     slot_ratio = slot_w_emu / float(slot_h_emu)

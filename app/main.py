@@ -16,6 +16,7 @@ from app.image_utils import SUPPORTED_EXTENSIONS, image_to_preview_png
 from app.models import DeckRequest
 from app.pptx_engine import generate_deck
 from app.sample_data import get_sample_deck
+from app.schedule_importer import SUPPORTED_SCHEDULE_EXTENSIONS, parse_schedule_bytes
 from app.themes import DEFAULT_THEME_ID, THEMES
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -124,6 +125,36 @@ async def preview_image(file: UploadFile = File(...)):
         "format": result["format"],
         "preview_data_url": result["preview_data_url"],
     }
+
+
+@app.post("/api/import-schedule")
+async def import_schedule(file: UploadFile = File(...)):
+    """Import de-identified pathology cases from an Excel (.xlsx) or Word (.docx) schedule."""
+    filename = (file.filename or "schedule").strip()
+    ext = Path(filename).suffix.lower()
+    if ext not in SUPPORTED_SCHEDULE_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Unsupported schedule format '{ext or 'unknown'}'. "
+                "Please upload an Excel (.xlsx) or Word (.docx) file."
+            ),
+        )
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded schedule file is empty.")
+
+    try:
+        result = parse_schedule_bytes(filename, raw_bytes)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400, detail=f"Failed to parse schedule file: {exc}"
+        ) from exc
+
+    return JSONResponse(content=result)
 
 
 def _safe_filename(title: str, date_str: str) -> str:
