@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Optional
 
 import uvicorn
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -172,7 +173,7 @@ def _safe_filename(title: str, date_str: str) -> str:
 @app.post("/api/generate-pptx")
 async def generate_pptx(
     deck_json: str = Form(...),
-    template_file: UploadFile | None = File(None),
+    template_file: Optional[UploadFile] = File(None),
 ):
     """Generate a 16:9 PowerPoint deck from validated JSON and optional hospital .pptx template."""
     try:
@@ -230,7 +231,7 @@ async def parse_deck(payload: FreeTextDeckRequest):
 @app.post("/api/generate-client-pptx")
 async def generate_client_pptx(
     deck_json: str = Form(...),
-    template_file: UploadFile | None = File(None),
+    template_file: Optional[UploadFile] = File(None),
 ):
     """Generate an exact client-format 16:9 PowerPoint deck from pasted pathology text."""
     try:

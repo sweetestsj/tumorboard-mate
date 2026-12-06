@@ -6,7 +6,7 @@ No clinical scoring, grading, staging, or diagnostic calculations are performed.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -134,7 +134,7 @@ class FreeTextCaseItem(BaseModel):
     initials: str = ""
     include_photo_slide: bool = True
     text_blocks: list[TextBlockItem] = Field(default_factory=list)
-    edited_slides: list[SlidePage] | None = None
+    edited_slides: Optional[list[SlidePage]] = None
     photos: list[PhotomicrographItem] = Field(default_factory=list)
 
 
