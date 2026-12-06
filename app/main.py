@@ -12,11 +12,14 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import ValidationError
 
 from app import __version__
+from app.client_pptx_engine import generate_client_deck
+from app.client_sample_data import get_client_sample_deck
 from app.image_utils import SUPPORTED_EXTENSIONS, image_to_preview_png
-from app.models import DeckRequest
+from app.models import DeckRequest, FreeTextDeckRequest
 from app.pptx_engine import generate_deck
 from app.sample_data import get_sample_deck
 from app.schedule_importer import SUPPORTED_SCHEDULE_EXTENSIONS, parse_schedule_bytes
+from app.text_parser import parse_deck_to_slides
 from app.themes import DEFAULT_THEME_ID, THEMES
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -196,6 +199,64 @@ async def generate_pptx(
 
     try:
         pptx_bytes = generate_deck(deck_request, template_bytes=template_bytes)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Failed to generate PowerPoint presentation: {exc}",
+        ) from exc
+
+    filename = _safe_filename(deck_request.conference.title, deck_request.conference.date)
+    return Response(
+        content=pptx_bytes,
+        media_type=PPTX_CONTENT_TYPE,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+        },
+    )
+
+
+@app.get("/api/client-sample-cases")
+async def client_sample_cases():
+    """Return realistic de-identified multi-block pathology sample cases."""
+    return JSONResponse(content=get_client_sample_deck())
+
+
+@app.post("/api/parse-deck")
+async def parse_deck(payload: FreeTextDeckRequest):
+    """Parse free-text breast pathology blocks deterministically into slide previews."""
+    return JSONResponse(content=parse_deck_to_slides(payload))
+
+
+@app.post("/api/generate-client-pptx")
+async def generate_client_pptx(
+    deck_json: str = Form(...),
+    template_file: UploadFile | None = File(None),
+):
+    """Generate an exact client-format 16:9 PowerPoint deck from pasted pathology text."""
+    try:
+        parsed_json = json.loads(deck_json)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid deck JSON: {exc}") from exc
+
+    try:
+        deck_request = FreeTextDeckRequest.model_validate(parsed_json)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors()) from exc
+
+    template_bytes: bytes | None = None
+    if template_file is not None and (template_file.filename or "").strip():
+        t_ext = Path(template_file.filename).suffix.lower()
+        if t_ext and t_ext != ".pptx":
+            raise HTTPException(
+                status_code=400,
+                detail="Hospital template must be a PowerPoint (.pptx) file.",
+            )
+        template_bytes = await template_file.read()
+        if not template_bytes:
+            template_bytes = None
+
+    try:
+        pptx_bytes = generate_client_deck(deck_request, template_bytes=template_bytes)
     except Exception as exc:
         raise HTTPException(
             status_code=400,

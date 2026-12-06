@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 *.pptx
 !tests/fixtures/*.pptx
+!resources/*.pptx
 .DS_Store
 Thumbs.db
 *.log

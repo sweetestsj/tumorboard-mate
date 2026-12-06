@@ -88,3 +88,72 @@ class DeckRequest(BaseModel):
 
     conference: ConferenceSettings = Field(default_factory=ConferenceSettings)
     cases: list[CaseItem] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: Offline free-text pathology parser & exact client-format deck models
+# ---------------------------------------------------------------------------
+
+
+class TextBlockItem(BaseModel):
+    """Single pasted pathology report, ancillary test, or clinical note block."""
+
+    id: str = ""
+    label: str = ""
+    date: str = ""
+    content: str = ""
+
+
+class SlideBullet(BaseModel):
+    """Single formatted bullet line on a tumor board pathology summary slide."""
+
+    text: str
+    level: int = 0
+    bold: bool = False
+    is_date: bool = False
+
+
+class SlidePage(BaseModel):
+    """Structured representation of a single slide in the generated tumor board deck."""
+
+    slide_number: int = 1
+    kind: Literal["title", "case_summary", "case_photos", "thank_you"] = "case_summary"
+    case_id: str = ""
+    header: str = ""
+    bullets: list[SlideBullet] = Field(default_factory=list)
+    plain_text: str = ""
+    photos: list[PhotomicrographItem] = Field(default_factory=list)
+
+
+class FreeTextCaseItem(BaseModel):
+    """Single breast pathology case built from one or more pasted free-text blocks."""
+
+    id: str = ""
+    category: Literal["cancer", "high_risk"] = "cancer"
+    case_number: int = 1
+    initials: str = ""
+    include_photo_slide: bool = True
+    text_blocks: list[TextBlockItem] = Field(default_factory=list)
+    edited_slides: list[SlidePage] | None = None
+    photos: list[PhotomicrographItem] = Field(default_factory=list)
+
+
+class TumorBoardConference(BaseModel):
+    """Conference header and slide-inclusion settings for the client-format deck."""
+
+    title: str = "MULTIDISCIPLINARY BREAST CONFERENCE"
+    subtitle: str = "PATHOLOGY"
+    fellow: str = "Breast Pathology Fellow, MD"
+    attending: str = "Breast Pathology Attending, MD"
+    date: str = ""
+    use_client_template: bool = True
+    include_title_slide: bool = True
+    include_thank_you_slide: bool = True
+
+
+class FreeTextDeckRequest(BaseModel):
+    """Complete request payload for offline parsing and client-format PPTX export."""
+
+    conference: TumorBoardConference = Field(default_factory=TumorBoardConference)
+    cases: list[FreeTextCaseItem] = Field(default_factory=list)
+
