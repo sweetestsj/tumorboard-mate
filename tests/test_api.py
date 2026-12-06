@@ -14,7 +14,7 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.util import Inches
 
 from app.main import PPTX_CONTENT_TYPE, STATIC_INDEX_PATH, app
-from app.models import DeckRequest
+from app.models import DeckRequest, FreeTextDeckRequest
 
 client = TestClient(app)
 
@@ -290,7 +290,7 @@ def test_generate_pptx_phase2_payload():
 
 
 def test_static_index_offline_hygiene():
-    """static/index.html contains zero external http:// or https:// URLs and has Phase 2 modals."""
+    """static/index.html contains zero external http:// or https:// URLs and has required modals."""
     html_path = Path(STATIC_INDEX_PATH)
     assert html_path.is_file(), f"Missing frontend file at {html_path}"
     content = html_path.read_text(encoding="utf-8")
@@ -301,7 +301,96 @@ def test_static_index_offline_hygiene():
     external_urls = [u for u in urls if u.rstrip("/") != "http://www.w3.org/2000/svg"]
     assert external_urls == [], f"Found external URLs in static/index.html: {external_urls}"
 
-    # Verify Phase 2 modal IDs are present
-    for modal_id in ("annoModal", "previewModal", "importModal"):
-        assert f'id="{modal_id}"' in content, f"Missing Phase 2 modal id='{modal_id}' in static/index.html"
+    # Verify required modal IDs are present
+    for modal_id in ("annoModal", "previewModal", "copyTextModal"):
+        assert f'id="{modal_id}"' in content, f"Missing modal id='{modal_id}' in static/index.html"
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: Client-Format Free-Text Multi-Block Endpoints
+# ---------------------------------------------------------------------------
+
+
+def test_client_sample_cases_endpoint_returns_valid_free_text_deck():
+    """GET /api/client-sample-cases returns a valid FreeTextDeckRequest with cancer + high-risk cases."""
+    resp = client.get("/api/client-sample-cases")
+    assert resp.status_code == 200
+    assert resp.headers.get("cache-control") == "no-store"
+
+    deck = FreeTextDeckRequest.model_validate(resp.json())
+    categories = {c.category for c in deck.cases}
+    assert "cancer" in categories
+    assert "high_risk" in categories
+    assert all(len(c.text_blocks) >= 1 for c in deck.cases)
+
+
+def test_parse_deck_endpoint_returns_slides_and_summary():
+    """POST /api/parse-deck returns structured slides and summary counts."""
+    sample_payload = client.get("/api/client-sample-cases").json()
+    resp = client.post("/api/parse-deck", json=sample_payload)
+    assert resp.status_code == 200
+    assert resp.headers.get("cache-control") == "no-store"
+
+    data = resp.json()
+    assert "slides" in data and isinstance(data["slides"], list)
+    assert "summary" in data
+    summary = data["summary"]
+    assert summary["cancer_cases"] == 2
+    assert summary["high_risk_cases"] == 1
+    assert summary["total_slides"] == len(data["slides"])
+    assert summary["total_slides"] >= 6
+
+
+def test_generate_client_pptx_endpoint_and_edited_slides_preserved():
+    """POST /api/generate-client-pptx returns a valid .pptx and preserves user edited_slides text."""
+    sample_payload = client.get("/api/client-sample-cases").json()
+    parsed = client.post("/api/parse-deck", json=sample_payload).json()
+
+    resp = client.post(
+        "/api/generate-client-pptx",
+        data={"deck_json": json.dumps(sample_payload)},
+    )
+    assert resp.status_code == 200
+    assert resp.headers.get("content-type") == PPTX_CONTENT_TYPE
+    cd = resp.headers.get("content-disposition", "")
+    assert "attachment" in cd
+    assert ".pptx" in cd
+
+    prs = Presentation(io.BytesIO(resp.content))
+    assert len(prs.slides) == parsed["summary"]["total_slides"]
+
+    # Now supply user-edited plain_text on Case 1 and verify it appears inside exported .pptx
+    custom_marker = "PATHOLOGIST_CUSTOM_EDIT_VERIFIED_2026"
+    sample_payload["cases"][0]["edited_slides"] = [
+        {
+            "slide_number": 2,
+            "kind": "case_summary",
+            "case_id": sample_payload["cases"][0]["id"],
+            "header": "CASE 1 – ES",
+            "bullets": [],
+            "plain_text": (
+                "CASE 1 - ES\n"
+                "10/15/26\n"
+                "Left breast excisional biopsy:\n"
+                f"  • {custom_marker}\n"
+            ),
+            "photos": [],
+        }
+    ]
+    resp_edited = client.post(
+        "/api/generate-client-pptx",
+        data={"deck_json": json.dumps(sample_payload)},
+    )
+    assert resp_edited.status_code == 200
+    assert resp_edited.headers.get("content-type") == PPTX_CONTENT_TYPE
+
+    prs_edited = Presentation(io.BytesIO(resp_edited.content))
+    all_pptx_text = "\n".join(
+        shape.text_frame.text
+        for slide in prs_edited.slides
+        for shape in slide.shapes
+        if shape.has_text_frame
+    )
+    assert custom_marker in all_pptx_text
+
 

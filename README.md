@@ -8,16 +8,17 @@ TumorBoard Mate helps surgical pathologists rapidly assemble clean, publication-
 
 ## Mission & Clinical Safety
 
-- **Zero Clinical-Nuance Risk**: TumorBoard Mate never computes Nottingham grades, pTNM stages, biomarker scores, or diagnostic interpretations. It purely formats and lays out the exact text and photomicrographs entered by the pathologist.
+- **Zero Clinical-Nuance Risk**: TumorBoard Mate never computes Nottingham grades, pTNM stages, biomarker scores, or diagnostic interpretations. It uses a 100% deterministic, rule-based pathology parser to structure and format only the exact text and photomicrographs entered by the pathologist — with zero AI/LLM hallucination risk.
+- **Automatic PHI & Boilerplate Filtering**: The rule-based parser automatically strips patient identifiers (names, MRNs, DOBs, SSNs) and repetitive EHR/LIS boilerplate headers, footers, and sign-out disclaimers before rendering slides.
 - **Pathology-First Image Handling**: Natively decodes microscopy **TIFF** (`.tif`, `.tiff`, including 16-bit and multi-page TIFFs), **PNG**, **JPEG**, and **WEBP** entirely in memory via Pillow. Defaults to **Full Field (`contain`)** framing so critical microscopic features are never cropped, with an optional **Fill Frame (`cover`)** mode.
-- **Hospital Template Preservation**: Upload your institution's branded `.pptx` template and TumorBoard Mate appends slides onto its blank layout without overwriting the slide master, logos, or master backgrounds.
+- **Hospital Format & Template Preservation**: Generates decks matching the exact hospital tumor board `.pptx` format (4:3 / 16:9 client layout) with optional institution `.pptx` template support.
 
 ---
 
 ## Privacy & 100% Offline Guarantee
 
 - **Localhost Only**: Strictly binds to `127.0.0.1:8765` — never exposed to external network interfaces.
-- **Zero Outbound Network Requests**: Zero CDNs, zero external fonts, zero analytics, zero cloud APIs.
+- **Zero Outbound Network Requests**: Zero CDNs, zero external fonts, zero analytics, zero cloud APIs or LLM calls.
 - **Strict Security Headers**: Every HTTP response enforces a locked-down Content Security Policy (`default-src 'self'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store` on all `/api/*` endpoints.
 - **In-Memory Processing**: Uploaded photomicrographs and hospital templates are processed strictly in RAM without writing temporary patient files to disk.
 
@@ -43,13 +44,21 @@ The launcher automatically creates a local `.venv`, installs dependencies from `
 
 ## Key Features
 
-- **Structured Breast Pathology Case Editor**: Supports Primary Diagnosis, Specimen, Nottingham Grade, Tumor Size, DCIS, LVI, Margins, Lymph Nodes, pTNM Stage, Prior Biopsy/Tx, Clinical/Imaging Context, Key Takeaway, and Biomarker Profile (ER, PR, HER2 IHC/ISH, Ki-67, Additional IHC). Empty fields are automatically omitted from slides.
-- **Photomicrograph Annotations**: Draw high-contrast arrows, circles/ellipses, and callout text pills directly on photomicrographs; annotations are baked cleanly into exported PowerPoint images before framing.
-- **Flexible Slide Layouts & Custom Header/Footer**: Choose between **Two-Slide Mode** (Case Summary + Photomicrograph grid) and **Combined 1-Slide Mode** (summary + biomarkers alongside 1–2 photos, with clean spillover slides for 3+ photos), plus customizable hospital header and footer text.
-- **Smart Photomicrograph Auto-Grids**: Automatically arranges 1, 2, 3, or 4 photos per slide with `Stain • Magnification` pill badges and captions, spilling cleanly onto additional slides when a case has 5+ photos (`Photos 1–4 of 6`, etc.).
-- **Coordinator Schedule Import (`.xlsx` / `.docx`)**: Import de-identified tumor board case lists from Excel spreadsheets or Word documents in memory, with an automatic HIPAA PHI column guard that skips Patient Name, MRN, DOB, and SSN columns.
-- **Live Slide Preview & 4 Clinical Color Themes**: Preview slides live in the browser across Clinical Navy, Surgical Teal, Academic Burgundy, and Neutral Slate.
-- **Sample Cases & Local Session JSON**: Load 3 realistic de-identified breast pathology sample cases with one click, and save/restore work locally as `.json`.
+- **Categorized Case Workflow (`+ Add Cancer Case` / `+ Add High-Risk Case`)**: Organize tumor board cases cleanly into Cancer and High-Risk sections with automatic numbering and section dividers.
+- **Unlimited Free-Text Blocks per Case**: Paste raw pathology reports directly from your LIS/EHR across as many free-text blocks as needed per case (e.g., Core Biopsy, Resection, Prior Pathology, Biomarkers, or Additional Notes).
+- **Deterministic Rule-Based Pathology Parser**: Automatically extracts structured clinical bullets, specimens, diagnoses, biomarkers (ER, PR, HER2, Ki-67), and staging while filtering out PHI and EHR boilerplate — completely offline and reproducible.
+- **Exact Hospital `.pptx` Export & Page-by-Page Copyable/Editable Text**: Generates presentation-ready `.pptx` slides matching the exact hospital tumor board layout, alongside a live slide-by-slide preview with copyable and editable text for rapid last-minute tweaks.
+- **Optional Photomicrographs & Annotations**: Attach microscopy images (`TIFF`, `PNG`, `JPEG`, `WEBP`) to any case and draw high-contrast arrows, circles/ellipses, and callout text pills directly on images; annotations are baked cleanly into exported PowerPoint slides before framing.
+- **Sample Cases & Local Session JSON**: Load realistic de-identified breast pathology sample cases with one click, and save/restore work locally as `.json`.
+
+---
+
+## Project Structure
+
+- `app/` — FastAPI backend, deterministic rule-based text parser (`text_parser.py`), hospital-format `.pptx` engine (`client_pptx_engine.py`), and sample data (`client_sample_data.py`).
+- `static/` — Single-file offline web UI (`index.html`).
+- `resources/` — Reference client input documents and hospital `.pptx` format templates.
+- `tests/` — Automated pytest suite covering the parser, PPTX engine, and API endpoints.
 
 ---
 
@@ -58,3 +67,4 @@ The launcher automatically creates a local `.venv`, installs dependencies from `
 ```bash
 .venv/bin/pytest -v
 ```
+
