@@ -5,7 +5,7 @@ cd /d "%~dp0"
 
 set "VENV_DIR=%~dp0.venv"
 set "HOST=127.0.0.1"
-set "PORT=8765"
+set "PORT=7964"
 set "URL=http://%HOST%:%PORT%"
 
 if not exist "%VENV_DIR%\Scripts\python.exe" (

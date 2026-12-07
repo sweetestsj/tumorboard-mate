@@ -17,7 +17,7 @@ TumorBoard Mate helps surgical pathologists rapidly assemble clean, publication-
 
 ## Privacy & 100% Offline Guarantee
 
-- **Localhost Only**: Strictly binds to `127.0.0.1:8765` — never exposed to external network interfaces.
+- **Localhost Only**: Strictly binds to `127.0.0.1:7964` — never exposed to external network interfaces.
 - **Zero Outbound Network Requests**: Zero CDNs, zero external fonts, zero analytics, zero cloud APIs or LLM calls.
 - **Strict Security Headers**: Every HTTP response enforces a locked-down Content Security Policy (`default-src 'self'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store` on all `/api/*` endpoints.
 - **In-Memory Processing**: Uploaded photomicrographs and hospital templates are processed strictly in RAM without writing temporary patient files to disk.
@@ -38,7 +38,7 @@ Double-click `run.bat` or run in Command Prompt:
 run.bat
 ```
 
-The launcher automatically creates a local `.venv`, installs dependencies from `requirements.txt`, starts the offline server on `http://127.0.0.1:8765`, and opens your browser.
+The launcher automatically creates a local `.venv`, installs dependencies from `requirements.txt`, starts the offline server on `http://127.0.0.1:7964`, and opens your browser.
 
 ---
 

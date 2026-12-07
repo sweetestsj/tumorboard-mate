@@ -7,7 +7,7 @@ cd "$SCRIPT_DIR"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 VENV_DIR="$SCRIPT_DIR/.venv"
 HOST="127.0.0.1"
-PORT="${PORT:-8765}"
+PORT="${PORT:-7964}"
 URL="http://${HOST}:${PORT}"
 
 if [ ! -d "$VENV_DIR" ]; then
