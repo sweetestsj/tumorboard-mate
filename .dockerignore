@@ -1,0 +1,14 @@
+.git/
+.gitignore
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+*.log
+.DS_Store
+Thumbs.db
+README.md
+run.sh
+run.bat
+resources/Input.docx

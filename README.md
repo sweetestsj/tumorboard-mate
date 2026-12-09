@@ -26,7 +26,14 @@ TumorBoard Mate helps surgical pathologists rapidly assemble clean, publication-
 
 ## Quick Start
 
-### macOS / Linux
+### Docker (Recommended)
+```bash
+docker compose up
+```
+*(Or run detached in the background: `docker compose up -d --build`.)*
+Open `http://127.0.0.1:7964` in your browser. The container runs non-root with a read-only filesystem and binds strictly to `127.0.0.1:7964`.
+
+### macOS / Linux (Native Python)
 ```bash
 chmod +x run.sh
 ./run.sh

@@ -1,0 +1,14 @@
+services:
+  tumorboard-mate:
+    build: .
+    container_name: tumorboard-mate
+    ports:
+      # Bound strictly to localhost on the host for HIPAA-friendly offline privacy
+      # (still works seamlessly with `tailscale serve --bg 7964`)
+      - "127.0.0.1:7964:7964"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
